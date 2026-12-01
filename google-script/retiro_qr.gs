@@ -1,4 +1,4 @@
-// v2026-12-01 — FGP_EXT puede editar precio y precio promo, pero no costo. Función actualizarCalandri()
+// v2026-12-01 — precio_promo en mapeo de variantes, FGP_EXT edita precio/promo no costo, actualizarCalandri()
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -3781,8 +3781,9 @@ function apiProductos(email) {
         var piso    = (ov.pisoOverride   !== null && ov.pisoOverride   !== undefined)
                         ? ov.pisoOverride
                         : cfg.stockMinimo;
-        var precio  = parseFloat(v.price || 0);
-        var costo   = parseFloat(v.cost  || 0);
+        var precio      = parseFloat(v.price             || 0);
+        var precioPromo = parseFloat(v.promotional_price || 0);
+        var costo       = parseFloat(v.cost              || 0);
         var margen  = precio > 0 ? Math.round(((precio - costo) / precio) * 100) : null;
         var semaforo = 'verde';
         if (v.stock !== null && v.stock !== undefined) {
@@ -3795,6 +3796,7 @@ function apiProductos(email) {
           sku:            v.sku || '',
           nombre:         vn,
           precio:         precio,
+          precio_promo:   precioPromo,
           costo:          costo,
           margen:         margen,
           stock:          (v.stock === null || v.stock === undefined) ? null : parseInt(v.stock),
