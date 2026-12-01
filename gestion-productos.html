@@ -615,9 +615,6 @@ function mostrarApp() {
   if (currentUser.role === 'ADMIN') {
     document.getElementById('btn-auditoria').style.display = '';
   }
-  if (currentUser.role === 'FGP_EXT') {
-    document.getElementById('btn-guardar-precios').style.display = 'none';
-  }
   cargarProductos();
 }
 
@@ -1055,22 +1052,16 @@ function renderEditPrecios(variantes) {
       '<div class="variante-nombre">' + esc(v.nombre || v.sku || 'Variante ' + (i+1)) + '</div>' +
       '<div class="field-row">' +
         '<div><label class="field-label">Precio de venta</label>' +
-          (currentUser.role === 'FGP_EXT'
-            ? '<div style="padding:9px 12px;background:#f3f4f6;border:1px solid var(--border);border-radius:7px;font-size:13px;color:#374151">' + (v.precio > 0 ? pesos(v.precio) : '—') + '</div>'
-            : '<div class="input-precio"><span>$</span>' +
-              '<input class="field" id="precio-' + v.id + '" type="number" step="1" value="' + v.precio + '" oninput="actualizarMargen(\'' + v.id + '\')"></div>') + '</div>' +
+          '<div class="input-precio"><span>$</span>' +
+          '<input class="field" id="precio-' + v.id + '" type="number" step="1" value="' + v.precio + '" oninput="actualizarMargen(\'' + v.id + '\')"></div></div>' +
         '<div><label class="field-label">Precio promocional</label>' +
-          (currentUser.role === 'FGP_EXT'
-            ? '<div style="padding:9px 12px;background:#f3f4f6;border:1px solid var(--border);border-radius:7px;font-size:13px;color:#374151">' + (v.precio_promo > 0 ? pesos(v.precio_promo) : '—') + '</div>'
-            : '<div class="input-precio"><span>$</span>' +
-              '<input class="field" id="promo-' + v.id + '" type="number" step="1" value="' + (v.precio_promo > 0 ? v.precio_promo : '') + '" placeholder="0"></div>') + '</div>' +
+          '<div class="input-precio"><span>$</span>' +
+          '<input class="field" id="promo-' + v.id + '" type="number" step="1" value="' + (v.precio_promo > 0 ? v.precio_promo : '') + '" placeholder="0"></div></div>' +
       '</div>' +
       '<div class="field-row">' +
         '<div><label class="field-label">Costo</label>' +
-          (currentUser.role === 'ADMIN' || currentUser.role === 'FGP'
-            ? '<div class="input-precio"><span>$</span>' +
-              '<input class="field" id="costo-' + v.id + '" type="number" step="1" value="' + v.costo + '" oninput="actualizarMargen(\'' + v.id + '\')"></div>'
-            : '<div style="padding:9px 12px;background:#f3f4f6;border:1px solid var(--border);border-radius:7px;font-size:13px;color:#374151">' + (v.costo > 0 ? pesos(v.costo) : '—') + '</div>') +
+          '<div class="input-precio"><span>$</span>' +
+          '<input class="field" id="costo-' + v.id + '" type="number" step="1" value="' + v.costo + '" oninput="actualizarMargen(\'' + v.id + '\')"></div>' +
           '<div style="font-size:11px;color:var(--muted);margin-top:4px">Tus clientes no ven este valor.</div></div>' +
         '<div><label class="field-label">Margen de ganancia</label>' +
           '<div style="padding:9px 12px;background:#f3f4f6;border:1px solid var(--border);border-radius:7px;font-size:13px;color:#374151" id="margen-' + v.id + '">' + margen + '</div></div>' +
@@ -1281,7 +1272,6 @@ function guardarInfo() {
 
 function guardarPrecios() {
   if (!_productoActual) return;
-  if (currentUser.role === 'FGP_EXT') return;
   var btn = document.getElementById('btn-guardar-precios');
   btn.disabled = true; setSt('precios', 'Guardando...');
   var _preciosAntes = {};
