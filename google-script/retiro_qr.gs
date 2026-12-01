@@ -1,4 +1,4 @@
-// v2026-12-01 — precio_promo en mapeo de variantes, FGP_EXT edita precio/promo no costo, actualizarCalandri()
+// v2026-12-01 — saveStockOverride: dedup filas ConfigStock + preserva stockP/S; precio_promo en variantes; actualizarCalandri()
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -447,17 +447,29 @@ function doGetInterno(e) {
       var ss2  = SpreadsheetApp.openById(CONFIG_STOCK.SHEET_ID);
       var sh2  = ss2.getSheetByName('ConfigStock');
       if (!sh2) { sh2 = ss2.insertSheet('ConfigStock'); sh2.appendRow(['Clave','Nombre','Umbral Override','Piso Override','Stock Primario','Stock Secundario','Alarma Activada']); }
-      var dat2 = sh2.getDataRange().getValues();
-      var found2 = false;
+      var dat2      = sh2.getDataRange().getValues();
+      var matchRows = [];
+      var exStockP  = '';
+      var exStockS  = '';
       for (var k = 1; k < dat2.length; k++) {
         if (String(dat2[k][0]).trim() === clave) {
-          sh2.getRange(k + 1, 3).setValue(umbralV !== null ? umbralV : '');
-          sh2.getRange(k + 1, 4).setValue(pisoV   !== null ? pisoV   : '');
-          sh2.getRange(k + 1, 7).setValue(alarmaActiva);
-          found2 = true; break;
+          matchRows.push(k);
+          if (dat2[k][4] !== '' && dat2[k][4] !== null && dat2[k][4] !== undefined) exStockP = dat2[k][4];
+          if (dat2[k][5] !== '' && dat2[k][5] !== null && dat2[k][5] !== undefined) exStockS = dat2[k][5];
         }
       }
-      if (!found2) sh2.appendRow([clave, nomVar, umbralV !== null ? umbralV : '', pisoV !== null ? pisoV : '', '', '', alarmaActiva]);
+      var newRow = [clave, nomVar, umbralV !== null ? umbralV : '', pisoV !== null ? pisoV : '', exStockP, exStockS, alarmaActiva];
+      if (matchRows.length === 0) {
+        sh2.appendRow(newRow);
+      } else {
+        // Escribir en la ÚLTIMA fila (leerOverridesStock itera de arriba a abajo y la última gana)
+        var lastK = matchRows[matchRows.length - 1];
+        sh2.getRange(lastK + 1, 1, 1, 7).setValues([newRow]);
+        // Eliminar filas duplicadas en orden inverso para no alterar índices
+        for (var d = matchRows.length - 2; d >= 0; d--) {
+          sh2.deleteRow(matchRows[d] + 1);
+        }
+      }
       _invalidarCacheProductos(e.parameter.email || '');
       return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
     } catch(err2) {

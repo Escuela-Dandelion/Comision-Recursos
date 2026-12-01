@@ -1083,10 +1083,13 @@ function renderEditPrecios(variantes) {
 
 function renderEditStock(variantes) {
   var html = variantes.map(function(v, i) {
-    var esInf  = v.stock === null;
-    var stockP = v.stockP !== null && v.stockP !== undefined ? v.stockP : '';
-    var stockS = v.stockS !== null && v.stockS !== undefined ? v.stockS : '';
-    var total  = v.stock !== null && v.stock !== undefined ? v.stock : '';
+    var esInf    = v.stock === null;
+    var total    = v.stock !== null && v.stock !== undefined ? v.stock : '';
+    var pNull    = v.stockP === null || v.stockP === undefined;
+    var sNull    = v.stockS === null || v.stockS === undefined;
+    // Si nunca se configuraron P/S, mostrar el total en Primario como default
+    var stockP   = !pNull ? v.stockP : (sNull ? total : '');
+    var stockS   = !sNull ? v.stockS : '';
     return '<div class="variante-editor">' +
       '<div class="variante-nombre">' + esc(v.nombre || v.sku || 'Variante ' + (i+1)) + '</div>' +
       '<div class="stock-infinito-row" style="margin-bottom:8px">' +
