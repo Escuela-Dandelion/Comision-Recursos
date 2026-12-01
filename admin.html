@@ -1503,23 +1503,31 @@ function poblarFiltrosVentas() {
     selMarca.value = (curMarca && marcaSet[curMarca]) ? curMarca : '';
   }
 
-  // Meses rápidos
+  // Meses rápidos — generados estáticamente desde Sep 2026 hasta el mes actual
   var cont = document.getElementById('v-meses');
-  if (cont) {
-    cont.innerHTML = '';
-    Object.keys(mesSet).sort().reverse().forEach(function(key){
-      var parts = key.split('-');
-      var label = MESES_ES[parseInt(parts[1])-1] + ' ' + parts[0];
+  if (cont && cont.children.length === 0) {
+    var INICIO_MES = { y: 2026, m: 9 };
+    var hoyGen = new Date();
+    var allMeses = [];
+    var gy = INICIO_MES.y, gm = INICIO_MES.m;
+    while (gy < hoyGen.getFullYear() || (gy === hoyGen.getFullYear() && gm <= hoyGen.getMonth() + 1)) {
+      allMeses.push({ y: gy, m: gm });
+      gm++; if (gm > 12) { gm = 1; gy++; }
+    }
+    allMeses.reverse().forEach(function(p) {
+      var key = p.y + '-' + String(p.m).padStart(2,'0');
+      var label = MESES_ES[p.m - 1] + ' ' + p.y;
       var btn = document.createElement('button');
-      btn.className = 'filtro-btn'; btn.textContent = label;
+      btn.className = 'filtro-btn'; btn.textContent = label; btn.dataset.mesKey = key;
       btn.onclick = function() {
         var hoy = new Date();
-        var esMesActual = (parseInt(parts[0]) === hoy.getFullYear() && parseInt(parts[1]) === hoy.getMonth()+1);
-        var fmtHoy = hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+        var esMesActual = (p.y === hoy.getFullYear() && p.m === hoy.getMonth() + 1);
+        var mm = String(p.m).padStart(2,'0');
         var lastDay = esMesActual ? String(hoy.getDate()).padStart(2,'0')
-                                  : String(new Date(parseInt(parts[0]), parseInt(parts[1]), 0).getDate()).padStart(2,'0');
-        document.getElementById('vfilt-desde').value = parts[0] + '-' + parts[1] + '-01';
-        document.getElementById('vfilt-hasta').value = esMesActual ? fmtHoy : parts[0] + '-' + parts[1] + '-' + lastDay;
+                                  : String(new Date(p.y, p.m, 0).getDate()).padStart(2,'0');
+        var fmtHoy = hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+        document.getElementById('vfilt-desde').value = p.y + '-' + mm + '-01';
+        document.getElementById('vfilt-hasta').value = esMesActual ? fmtHoy : p.y + '-' + mm + '-' + lastDay;
         document.querySelectorAll('#v-meses .filtro-btn').forEach(function(b){ b.classList.remove('active'); });
         btn.classList.add('active');
         aplicarFiltrosVentas();

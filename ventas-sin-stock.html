@@ -131,6 +131,12 @@
     .contact-btn-vss { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; border:1.5px solid #d1d5db; background:#fff; cursor:pointer; text-decoration:none; vertical-align:middle; flex-shrink:0; transition:background .15s; }
     .contact-btn-vss:hover { background:#f3f4f6; }
     .contact-email-txt-vss { font-size:10px; color:#9ca3af; margin-top:2px; cursor:text; user-select:all; -webkit-user-select:all; }
+
+    /* ── Pills de meses ── */
+    .meses-bar { padding: 8px 16px 0; display: flex; gap: 6px; flex-wrap: wrap; background: var(--card); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .mes-pill { padding: 4px 12px; border-radius: 20px; border: 1.5px solid #d1d5db; background: #fff; font-size: 12px; cursor: pointer; color: #6b7280; transition: all 0.15s; white-space: nowrap; }
+    .mes-pill:hover { border-color: var(--green); color: var(--green); }
+    .mes-pill.active { border-color: var(--green); color: var(--green); background: #eaf3e6; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -145,6 +151,7 @@
     <label style="margin-left:8px">Orden <input type="text" id="f-norden" placeholder="ORD-2026-…" oninput="filtrarPorNorden()" style="border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:13px;color:var(--text);background:#fff;width:140px"></label>
     <span class="loading-msg" id="loading-msg" style="display:none">Cargando…</span>
   </div>
+  <div class="meses-bar" id="meses-bar"></div>
 
   <div class="content" id="content">
     <div class="empty-msg">Seleccioná un rango de fechas y hacé clic en Buscar.</div>
@@ -171,6 +178,37 @@
     document.getElementById('content').style.display = 'none';
   }
 
+  // Pills de meses: desde nov-2026 hasta el mes actual
+  (function() {
+    var NOMBRES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    var INICIO  = { y: 2026, m: 11 }; // nov-2026
+    var hoy     = new Date();
+    var pills   = [];
+    var y = INICIO.y, m = INICIO.m;
+    while (y < hoy.getFullYear() || (y === hoy.getFullYear() && m <= hoy.getMonth() + 1)) {
+      pills.push({ y: y, m: m });
+      m++; if (m > 12) { m = 1; y++; }
+    }
+    pills.reverse();
+    var bar = document.getElementById('meses-bar');
+    bar.innerHTML = pills.map(function(p) {
+      var key = p.y + '-' + String(p.m).padStart(2,'0');
+      return '<button class="mes-pill" data-key="' + key + '" onclick="seleccionarMes(this)">'
+        + NOMBRES[p.m - 1] + ' ' + p.y + '</button>';
+    }).join('');
+  })();
+
+  function seleccionarMes(btn) {
+    document.querySelectorAll('.mes-pill').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    var parts = btn.dataset.key.split('-');
+    var y = parts[0], m = parts[1];
+    var lastDay = new Date(parseInt(y), parseInt(m), 0).getDate();
+    document.getElementById('f-desde').value = y + '-' + m + '-01';
+    document.getElementById('f-hasta').value = y + '-' + m + '-' + String(lastDay).padStart(2,'0');
+    cargar();
+  }
+
   // Fechas default: último jueves → hoy
   // Ventas anteriores con pedido vigente se incluyen igual (lógica en el GAS)
   (function() {
@@ -192,6 +230,16 @@
   function cargar() {
     var desde = document.getElementById('f-desde').value;
     var hasta = document.getElementById('f-hasta').value;
+    // Si las fechas no coinciden exactamente con una pill, desactivarla
+    var activePill = document.querySelector('.mes-pill.active');
+    if (activePill) {
+      var parts = activePill.dataset.key.split('-');
+      var y = parts[0], m = parts[1];
+      var lastDay = new Date(parseInt(y), parseInt(m), 0).getDate();
+      var pillDesde = y + '-' + m + '-01';
+      var pillHasta = y + '-' + m + '-' + String(lastDay).padStart(2,'0');
+      if (desde !== pillDesde || hasta !== pillHasta) activePill.classList.remove('active');
+    }
     var msg   = document.getElementById('loading-msg');
     var cont  = document.getElementById('content');
     msg.style.display = 'inline';
