@@ -1,4 +1,4 @@
-// v2026-11-27a — ventas presenciales QR: MP webhook → orden TN → Ventas sheet
+// v2026-12-01 — FGP_EXT puede editar precio, precio promo y costo
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -3907,11 +3907,6 @@ function apiUpdateVariante(email, productoId, varianteId, precio, precioPromo, c
     var marca = fetchMarcaDeProducto(productoId);
     if (!_puedeGestionarMarca(user, marca)) return { ok: false, error: 'Sin permiso para editar este producto.' };
   }
-  if (user.role === 'FGP_EXT' && (
-    (precio     !== undefined && precio     !== null && precio     !== '') ||
-    (precioPromo !== undefined && precioPromo !== null && precioPromo !== '') ||
-    (costo      !== undefined && costo      !== null && costo      !== '')
-  )) return { ok: false, error: 'FGP Externos no pueden modificar precios ni costos.' };
   var body = {};
   if (precio      !== undefined && precio      !== null && precio      !== '') body.price             = parseFloat(precio);
   if (precioPromo !== undefined && precioPromo !== null && precioPromo !== '') body.promotional_price = parseFloat(precioPromo) > 0 ? parseFloat(precioPromo) : null;
