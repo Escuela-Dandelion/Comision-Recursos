@@ -1046,8 +1046,14 @@ function actualizarMargen(varianteId) {
 }
 
 function renderEditPrecios(variantes) {
+  var esFGPExt = currentUser && currentUser.role === 'FGP_EXT';
   var html = variantes.map(function(v, i) {
     var margen = calcularMargen(v.precio, v.costo);
+    var costoField = esFGPExt
+      ? '<div style="padding:9px 12px;background:#f3f4f6;border:1px solid var(--border);border-radius:7px;font-size:13px;color:#374151" id="costo-display-' + v.id + '">$' + (v.costo || 0) + '</div>' +
+        '<input type="hidden" id="costo-' + v.id + '" value="' + v.costo + '">'
+      : '<div class="input-precio"><span>$</span>' +
+        '<input class="field" id="costo-' + v.id + '" type="number" step="1" value="' + v.costo + '" oninput="actualizarMargen(\'' + v.id + '\')"></div>';
     return '<div class="variante-editor">' +
       '<div class="variante-nombre">' + esc(v.nombre || v.sku || 'Variante ' + (i+1)) + '</div>' +
       '<div class="field-row">' +
@@ -1060,8 +1066,7 @@ function renderEditPrecios(variantes) {
       '</div>' +
       '<div class="field-row">' +
         '<div><label class="field-label">Costo</label>' +
-          '<div class="input-precio"><span>$</span>' +
-          '<input class="field" id="costo-' + v.id + '" type="number" step="1" value="' + v.costo + '" oninput="actualizarMargen(\'' + v.id + '\')"></div>' +
+          costoField +
           '<div style="font-size:11px;color:var(--muted);margin-top:4px">Tus clientes no ven este valor.</div></div>' +
         '<div><label class="field-label">Margen de ganancia</label>' +
           '<div style="padding:9px 12px;background:#f3f4f6;border:1px solid var(--border);border-radius:7px;font-size:13px;color:#374151" id="margen-' + v.id + '">' + margen + '</div></div>' +
@@ -1283,7 +1288,9 @@ function guardarPrecios() {
     var promo  = document.getElementById('promo-'  + v.id).value;
     var costoEl = document.getElementById('costo-' + v.id);
     var costo   = costoEl ? costoEl.value : String(v.costo || 0);
-    var _pPr = new URLSearchParams({ action: 'update_variante', email: currentUser.email, producto_id: String(_productoActual.id), variante_id: String(v.id), precio: precio, precio_promo: promo, costo: costo });
+    var params = { action: 'update_variante', email: currentUser.email, producto_id: String(_productoActual.id), variante_id: String(v.id), precio: precio, precio_promo: promo };
+    if (currentUser.role !== 'FGP_EXT') params.costo = costo;
+    var _pPr = new URLSearchParams(params);
     return fetch(GAS_URL + '?' + _pPr.toString(), { redirect: 'follow' }).then(function(r) { return r.json().then(function(d) { return { d: d, v: v, precio: precio, promo: promo, costo: costo }; }); });
   });
   Promise.all(promesas).then(function(resultados) {
