@@ -1,4 +1,4 @@
-// v2026-12-01 — FGP_EXT puede editar precio y precio promo, pero no costo
+// v2026-12-01 — FGP_EXT puede editar precio y precio promo, pero no costo. Función actualizarCalandri()
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -5190,4 +5190,49 @@ function testGetSolDeOroProductos() {
   var res = _crearMPPreferencia(String(variante.id), String(primera.id), tokenTest);
   Logger.log('Resultado: ' + JSON.stringify(res));
   if (res.ok) Logger.log('Sandbox URL: ' + res.sandbox_init_point);
+}
+
+// Uso único — Calandrì nov-2026: baja 10% costo y aplica precio promo = precio × 0.9
+function actualizarCalandri() {
+  var SKUS = [
+    'PROPOLEO_CALANDRI_AMBAY_180G',
+    'PROPOLEO_CALANDRI_ARANDANOS_180G',
+    'PROPOLEO_CALANDRI_TRADICIONAL_180G',
+    'ARROPE_CALANDRI_CHANAR_500G',
+    'ARROPE_CALANDRI_TUNA_500G',
+    'ARROPE_CALANDRI_ALGARROBA_500G'
+  ];
+  var pendientes = SKUS.slice();
+  var page = 1;
+  while (pendientes.length > 0 && page <= 20) {
+    var url  = 'https://api.tiendanube.com/v1/' + CONFIG.STORE_ID + '/products?per_page=200&page=' + page;
+    var resp = UrlFetchApp.fetch(url, { headers: _tnHeaders(), muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) { Logger.log('Error al listar productos: ' + resp.getContentText()); break; }
+    var productos = JSON.parse(resp.getContentText());
+    if (!productos.length) break;
+    productos.forEach(function(prod) {
+      (prod.variants || []).forEach(function(v) {
+        var idx = pendientes.indexOf(v.sku);
+        if (idx === -1) return;
+        pendientes.splice(idx, 1);
+        var costoActual  = parseFloat(v.cost  || 0);
+        var precioActual = parseFloat(v.price || 0);
+        var costoNuevo   = Math.round(costoActual  * 0.9);
+        var promoNuevo   = Math.round(precioActual * 0.9);
+        Logger.log(v.sku + ' — costo: ' + costoActual + ' → ' + costoNuevo + ' | precio: ' + precioActual + ' | promo: ' + promoNuevo);
+        var urlV = 'https://api.tiendanube.com/v1/' + CONFIG.STORE_ID + '/products/' + prod.id + '/variants/' + v.id;
+        var body = { cost: costoNuevo, promotional_price: promoNuevo };
+        var r = UrlFetchApp.fetch(urlV, {
+          method: 'put',
+          headers: _tnHeaders(),
+          payload: JSON.stringify(body),
+          muteHttpExceptions: true
+        });
+        Logger.log('  → ' + r.getResponseCode() + (r.getResponseCode() !== 200 ? ' ' + r.getContentText() : ' OK'));
+      });
+    });
+    page++;
+  }
+  if (pendientes.length) Logger.log('SKU no encontrados: ' + pendientes.join(', '));
+  else Logger.log('Todos los SKU actualizados.');
 }
