@@ -1373,18 +1373,13 @@ function _ejecutarGuardarStock() {
   });
 
   var promesas = _productoActual.variantes.map(function(v) {
-    var esInf = document.getElementById('inf-' + v.id).checked;
+    var esInf     = document.getElementById('inf-' + v.id).checked;
     var umbralVal = (document.getElementById('umbral-' + v.id) || {}).value || '';
     var pisoVal   = (document.getElementById('piso-'   + v.id) || {}).value || '';
     var alarmaChk = document.getElementById('alarma-' + v.id);
     var clave     = _productoActual.id + '_' + v.id;
-
-    var umbralFetch = fetch(GAS_URL + '?' + new URLSearchParams({
-      action: 'saveStockOverride', clave: clave,
-      nombre_variante: v.nombre || v.sku || '',
-      umbral: umbralVal.trim(), piso: pisoVal.trim(),
-      alarmaActivada: (alarmaChk && alarmaChk.checked) ? '1' : '0'
-    }).toString(), { redirect: 'follow' }).then(function(r) { return r.json(); });
+    var alarmaVal = (alarmaChk && alarmaChk.checked) ? '1' : '0';
+    var nomVar    = v.nombre || v.sku || '';
 
     var stockFetch;
     if (esInf) {
@@ -1401,13 +1396,24 @@ function _ejecutarGuardarStock() {
       stockFetch = fetch(GAS_URL + '?' + new URLSearchParams({
         action: 'update_stock_ubicaciones', email: currentUser.email,
         producto_id: String(_productoActual.id), variante_id: String(v.id),
-        nombre_variante: v.nombre || v.sku || '',
+        nombre_variante: nomVar,
         stock_p: String(stockP), stock_s: String(stockS),
         stock_total_anterior: String(anterior)
       }).toString(), { redirect: 'follow' }).then(function(r) { return r.json(); });
     }
 
-    return Promise.all([stockFetch, umbralFetch]).then(function(rs) { return rs[0]; });
+    // saveStockOverride arranca DESPUÉS de que stockFetch termina para evitar race condition
+    // en ConfigStock: si la fila no existe, update_stock_ubicaciones la crea primero.
+    return stockFetch.then(function(stockResult) {
+      return fetch(GAS_URL + '?' + new URLSearchParams({
+        action: 'saveStockOverride', clave: clave,
+        nombre_variante: nomVar,
+        umbral: umbralVal.trim(), piso: pisoVal.trim(),
+        alarmaActivada: alarmaVal
+      }).toString(), { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function() { return stockResult; });
+    });
   });
 
   Promise.all(promesas).then(function(resultados) {
