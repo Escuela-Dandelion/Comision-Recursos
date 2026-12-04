@@ -316,7 +316,9 @@
   .liq-loading { text-align:center; padding:40px; color:var(--muted); display:none; }
   .liq-error { color:#dc2626; font-size:13px; padding:8px 12px; background:#fef2f2; border-radius:8px; margin-bottom:12px; display:none; }
   @media print {
+    @page { margin: 10mm 8mm; }
     .app-header, .app-sidebar, .liq-filtros, .liq-btn-toggle, .liq-btn-print { display:none!important; }
+    .app-main { margin:0!important; padding:0!important; }
     #liq-report { display:block!important; }
     .liq-strip { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .liq-table th { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
