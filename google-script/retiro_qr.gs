@@ -1,4 +1,4 @@
-// v2026-12-04b — fix liquidacion_proveedor: normalizar acentos + word-match para marca
+// v2026-12-04c — fix _parsePeso: si val es number nativo de Sheets no aplicar string replace
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -610,6 +610,7 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
 
   function _parsePeso(val) {
     if (!val && val !== 0) return 0;
+    if (typeof val === 'number') return val;
     var s = String(val).replace(/\$/g, '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.').trim();
     var n = parseFloat(s);
     return isNaN(n) ? 0 : n;
