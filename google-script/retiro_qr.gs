@@ -1,4 +1,4 @@
-// v2026-12-04 — add liquidacion_proveedor: ventas+pagos+saldo por proveedor
+// v2026-12-04b — fix liquidacion_proveedor: normalizar acentos + word-match para marca
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -615,6 +615,20 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
     return isNaN(n) ? 0 : n;
   }
 
+  // Normaliza texto: minúsculas + sin acentos
+  function _norm(s) {
+    return (s||'').toLowerCase().trim()
+      .replace(/á/g,'a').replace(/é/g,'e').replace(/í/g,'i').replace(/ó/g,'o').replace(/ú/g,'u');
+  }
+  // Coincide si todos los tokens significativos del query están en el target
+  function _liqMatch(sheetVal, query) {
+    var t = _norm(sheetVal);
+    var q = _norm(query);
+    if (t === q) return true;
+    var words = q.split(/\s+/).filter(function(w){ return w.length > 3; });
+    return words.length > 0 && words.every(function(w){ return t.indexOf(w) !== -1; });
+  }
+
   // ── Ventas ──
   var ssV = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID);
   var shV = ssV.getSheetByName('Ventas');
@@ -622,7 +636,7 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
   var ventas = [];
   for (var i = 1; i < vData.length; i++) {
     var r = vData[i];
-    if ((r[12] || '').trim().toUpperCase() !== proveedor) continue;
+    if (!_liqMatch(r[12], proveedor)) continue;
     var d = _parseRowDate(r[0]);
     if (dDesde && d && d < dDesde) continue;
     if (dHasta && d && d > dHasta) continue;
@@ -647,7 +661,7 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
   var pedidos = [];
   for (var i = 1; i < pData.length; i++) {
     var r = pData[i];
-    if ((r[2] || '').trim().toUpperCase() !== proveedor) continue;
+    if (!_liqMatch(r[2], proveedor)) continue;
     pedidos.push({
       norden:     String(r[0] || ''),
       fecha:      String(r[1] || ''),

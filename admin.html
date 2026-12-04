@@ -667,6 +667,8 @@
         <select id="liq-sel-prov">
           <option value="">— Elegir —</option>
           <option value="TIENDA LIMON">Tienda Limón</option>
+          <option value="BIOSALUD">BioSalud</option>
+          <option value="SOL DE ORO">Sol de Oro</option>
           <option value="YEMARI">Yemari</option>
           <option value="LA YAYA">La Yaya</option>
           <option value="PARAISA">Paraisa</option>
@@ -676,11 +678,12 @@
           <option value="ODDIS">Oddis</option>
           <option value="NAZARENO">Nazareno</option>
           <option value="GROEN">Groen</option>
+          <option value="PAJARITO AMARILLO">Pajarito Amarillo</option>
         </select>
         <label>Desde</label>
-        <input type="text" id="liq-desde" placeholder="dd/mm/aaaa">
+        <input type="date" id="liq-desde">
         <label>Hasta</label>
-        <input type="text" id="liq-hasta" placeholder="dd/mm/aaaa">
+        <input type="date" id="liq-hasta">
         <button class="liq-btn-gen" onclick="liqGenerar()">Generar</button>
       </div>
 
@@ -2316,6 +2319,24 @@ function reiniciarQR() {
 // ══════════════════════════════════════════════════════
 // LIQUIDACIÓN PROVEEDOR
 // ══════════════════════════════════════════════════════
+// Convierte YYYY-MM-DD (valor de input[type=date]) → DD/MM/YYYY para GAS
+function liqDateToGAS(val) {
+  if (!val) return '';
+  var p = val.split('-');
+  return p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : val;
+}
+
+// Setea defaults: 1ro del mes → hoy
+(function liqInitDates() {
+  var now   = new Date();
+  var pad   = function(n){ return String(n).padStart(2,'0'); };
+  var today = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+  var hace3m = new Date(now.getFullYear(), now.getMonth()-3, 1);
+  var from  = hace3m.getFullYear()+'-'+pad(hace3m.getMonth()+1)+'-01';
+  document.getElementById('liq-desde').value = from;
+  document.getElementById('liq-hasta').value = today;
+})();
+
 function liqFmtP(n) { return '$' + Math.round(n||0).toLocaleString('es-AR'); }
 function liqFmtPD(n) { return '$' + (n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function liqEsc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -2336,8 +2357,8 @@ function liqShowError(msg) {
 
 function liqGenerar() {
   var prov  = document.getElementById('liq-sel-prov').value;
-  var desde = document.getElementById('liq-desde').value.trim();
-  var hasta = document.getElementById('liq-hasta').value.trim();
+  var desde = liqDateToGAS(document.getElementById('liq-desde').value);
+  var hasta = liqDateToGAS(document.getElementById('liq-hasta').value);
   if (!prov) { liqShowError('Seleccioná un proveedor para continuar.'); return; }
   document.getElementById('liq-report').style.display  = 'none';
   document.getElementById('liq-loading').style.display = 'block';
