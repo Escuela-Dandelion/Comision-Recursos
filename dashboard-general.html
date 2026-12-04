@@ -873,10 +873,6 @@ function updateCards(rows) {
   document.getElementById('c-pesos').textContent         = pesosCard(totalNeto);
   document.getElementById('c-descuentos').textContent    = pesosCard(totalDescuentos);
   document.getElementById('c-procesamiento').textContent = pesosCard(totalProcesamiento);
-  document.getElementById('c-costo').textContent      = pesosCard(totalCosto);
-  document.getElementById('c-ganancia').textContent   = pesosCard(ganancia);
-  document.getElementById('c-ganancia-pct').textContent = 'ingresos – costo';
-  document.getElementById('c-margen-pct').textContent = pctMargen;
   document.getElementById('c-pedidos').textContent    = Object.keys(pedidosSet).length;
   document.getElementById('c-familias').textContent   = Object.keys(familiasSet).length;
   document.getElementById('c-unidades').textContent   = Math.round(totalUnidades).toLocaleString('es-AR');
