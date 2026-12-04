@@ -2435,11 +2435,11 @@ function liqRender(d) {
   } else {
     pagados.forEach(function(p){
       totPag+=p.total;
-      var prodLine=p.productos.split('\n').slice(0,2).map(function(l){return l.trim();}).join(' · ')+(p.productos.split('\n').length>2?' …':'');
+      var prodLines=p.productos.split('\n').map(function(l){return liqEsc(l.trim());}).filter(Boolean).join('<br>');
       tbPag.innerHTML+='<tr>'
         +'<td style="font-family:monospace;font-size:12px;white-space:nowrap">'+liqEsc(p.norden)+'</td>'
         +'<td style="white-space:nowrap">'+liqEsc(p.fecha)+'</td>'
-        +'<td style="font-size:12px;color:#555;max-width:200px">'+liqEsc(prodLine)+'</td>'
+        +'<td style="font-size:12px;color:#555;line-height:1.6">'+prodLines+'</td>'
         +'<td class="r" style="font-weight:600;white-space:nowrap">'+liqFmtP(p.total)+'</td>'
         +'<td style="white-space:nowrap">'+liqEsc(p.fechaPago)+'</td></tr>';
     });

@@ -1,4 +1,4 @@
-// v2026-12-04c — fix _parsePeso: si val es number nativo de Sheets no aplicar string replace
+// v2026-12-04d — fix fechas: usar _fmtDate con Utilities.formatDate en ventas/pedidos/caja
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -607,6 +607,10 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
     var s = String(val || '').split(' ')[0];
     return _parseDate(s);
   }
+  function _fmtDate(val) {
+    if (val instanceof Date) return Utilities.formatDate(val, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+    return String(val || '').split(' ')[0];
+  }
 
   function _parsePeso(val) {
     if (!val && val !== 0) return 0;
@@ -644,7 +648,7 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
     var costoUnit  = _parsePeso(r[13]);
     var cantidad   = parseInt(r[7]) || 0;
     ventas.push({
-      fecha:      String(r[0]).split(' ')[0],
+      fecha:      _fmtDate(r[0]),
       pedido:     String(r[1] || ''),
       nombre:     String(r[3] || ''),
       producto:   String(r[5] || ''),
@@ -665,12 +669,12 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
     if (!_liqMatch(r[2], proveedor)) continue;
     pedidos.push({
       norden:     String(r[0] || ''),
-      fecha:      String(r[1] || ''),
+      fecha:      _fmtDate(r[1]),
       productos:  String(r[4] || ''),
       estado:     String(r[5] || ''),
       total:      _parsePeso(r[8]),
       estadoPago: String(r[10] || ''),
-      fechaPago:  String(r[11] || '')
+      fechaPago:  _fmtDate(r[11])
     });
   }
 
@@ -693,7 +697,7 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
     if (monto <= 0) continue;
     caja.push({
       movimiento:  String(r[0] || ''),
-      fecha:       String(r[1] || ''),
+      fecha:       _fmtDate(r[1]),
       descripcion: String(r[8] || ''),
       monto:       monto
     });
