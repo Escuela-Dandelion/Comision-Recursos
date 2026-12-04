@@ -1,4 +1,4 @@
-// v2026-12-01 — saveStockOverride: dedup filas ConfigStock + preserva stockP/S; precio_promo en variantes; actualizarCalandri()
+// v2026-12-04 — add liquidacion_proveedor: ventas+pagos+saldo por proveedor
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -18,6 +18,7 @@ var CONFIG = {
   VENTAS_SHEET_ID:       _P.getProperty('VENTAS_SHEET_ID'),
   BD_COMPRADORES_ID:     '1qsq48RpQbOYpbMp_qZRClrlJrMQ7JkgCEo_I5LS5hWk',
   PEDIDOS_SHEET_ID:      '1NmjnYWllrXrFpJI8GYJOjkGz90lPtvvDi0IQEYZl7-I',
+  CAJA_SHEET_ID:         '1i7CKHnL7Y5jgLZ87GZLMacfZmG4PsrWddZ_bQBQqMHo',
   // URL de producción del deployment — ScriptApp.getService().getUrl() devuelve /dev desde el editor
   GAS_URL: 'https://script.google.com/macros/s/AKfycbwt8mRYjjFZtsmFPw0JYcMpCkZcOt9J7ALFVkPByqQ8NM2NvCaYF1onagU_ag0a2ziksg/exec',
 
@@ -106,7 +107,7 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
     }
     if (action === 'update_variante') {
-      var res = apiUpdateVariante(body.email || '', body.producto_id || '', body.variante_id || '', body.precio, body.precio_promo, body.costo, body.stock, body.weight, body.width, body.height, body.depth);
+      var res = apiUpdateVariante(body.email || '', body.producto_id || '', body.variante_id || '', body.precio, body.precio_promo, body.costo, body.stock, body.weight, body.width, body.height, body.depth, body.visible);
       return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
     }
     if (action === 'update_imagen') {
@@ -415,7 +416,7 @@ function doGetInterno(e) {
   }
 
   if (action === 'update_variante') {
-    var res = apiUpdateVariante(e.parameter.email || '', e.parameter.producto_id || '', e.parameter.variante_id || '', e.parameter.precio, e.parameter.precio_promo, e.parameter.costo, e.parameter.stock, e.parameter.weight, e.parameter.width, e.parameter.height, e.parameter.depth);
+    var res = apiUpdateVariante(e.parameter.email || '', e.parameter.producto_id || '', e.parameter.variante_id || '', e.parameter.precio, e.parameter.precio_promo, e.parameter.costo, e.parameter.stock, e.parameter.weight, e.parameter.width, e.parameter.height, e.parameter.depth, e.parameter.visible);
     return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
   }
 
@@ -531,6 +532,16 @@ function doGetInterno(e) {
     return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
   }
 
+  if (action === 'liquidacion_proveedor') {
+    var res = _getLiquidacionProveedor(
+      e.parameter.email     || '',
+      e.parameter.proveedor || '',
+      e.parameter.desde     || '',
+      e.parameter.hasta     || ''
+    );
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  }
+
   if (!orderId || !verificarToken(orderId, token)) {
     return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px;color:red">QR inválido o expirado.</p>');
   }
@@ -568,6 +579,112 @@ function doGetInterno(e) {
   }
 
   return HtmlService.createHtmlOutput('<p>URL inválida.</p>');
+}
+
+// ──────────────────────────────────────────────────────────
+// LIQUIDACIÓN DE PROVEEDOR
+// ──────────────────────────────────────────────────────────
+
+function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
+  var emailNorm = (email || '').toLowerCase().trim();
+  if (emailNorm !== 'robertson.ine@gmail.com') return { ok: false, error: 'No autorizado' };
+
+  proveedor = (proveedor || '').trim().toUpperCase();
+  if (!proveedor) return { ok: false, error: 'Proveedor requerido' };
+
+  function _parseDate(ddmmyyyy) {
+    if (!ddmmyyyy) return null;
+    var parts = String(ddmmyyyy).split('/');
+    if (parts.length < 3) return null;
+    return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+  }
+  var dDesde = _parseDate(desde);
+  var dHasta = _parseDate(hasta);
+  if (dHasta) { dHasta.setHours(23, 59, 59); }
+
+  function _parseRowDate(val) {
+    if (val instanceof Date) return val;
+    var s = String(val || '').split(' ')[0];
+    return _parseDate(s);
+  }
+
+  function _parsePeso(val) {
+    if (!val && val !== 0) return 0;
+    var s = String(val).replace(/\$/g, '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.').trim();
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  // ── Ventas ──
+  var ssV = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID);
+  var shV = ssV.getSheetByName('Ventas');
+  var vData = shV.getDataRange().getValues();
+  var ventas = [];
+  for (var i = 1; i < vData.length; i++) {
+    var r = vData[i];
+    if ((r[12] || '').trim().toUpperCase() !== proveedor) continue;
+    var d = _parseRowDate(r[0]);
+    if (dDesde && d && d < dDesde) continue;
+    if (dHasta && d && d > dHasta) continue;
+    var costoUnit  = _parsePeso(r[13]);
+    var cantidad   = parseInt(r[7]) || 0;
+    ventas.push({
+      fecha:      String(r[0]).split(' ')[0],
+      pedido:     String(r[1] || ''),
+      nombre:     String(r[3] || ''),
+      producto:   String(r[5] || ''),
+      sku:        String(r[6] || ''),
+      cantidad:   cantidad,
+      costoUnit:  costoUnit,
+      costoTotal: costoUnit * cantidad
+    });
+  }
+
+  // ── Pedidos ──
+  var ssP = SpreadsheetApp.openById(CONFIG.PEDIDOS_SHEET_ID);
+  var shP = ssP.getSheetByName('Pedidos');
+  var pData = shP.getDataRange().getValues();
+  var pedidos = [];
+  for (var i = 1; i < pData.length; i++) {
+    var r = pData[i];
+    if ((r[2] || '').trim().toUpperCase() !== proveedor) continue;
+    pedidos.push({
+      norden:     String(r[0] || ''),
+      fecha:      String(r[1] || ''),
+      productos:  String(r[4] || ''),
+      estado:     String(r[5] || ''),
+      total:      _parsePeso(r[8]),
+      estadoPago: String(r[10] || ''),
+      fechaPago:  String(r[11] || '')
+    });
+  }
+
+  // ── Caja ──
+  var ssC = SpreadsheetApp.openById(CONFIG.CAJA_SHEET_ID);
+  var shC = ssC.getSheetByName('Movimientos Diente de Leon');
+  var cData = shC.getDataRange().getValues();
+  var provNorm  = proveedor.toLowerCase()
+    .replace(/á/g,'a').replace(/é/g,'e').replace(/í/g,'i').replace(/ó/g,'o').replace(/ú/g,'u');
+  var palabras = provNorm.split(/\s+/).filter(function(w){ return w.length > 3; });
+  var caja = [];
+  for (var i = 1; i < cData.length; i++) {
+    var r = cData[i];
+    if ((r[7] || '').toString().trim().toLowerCase() !== 'egreso') continue;
+    var descNorm = (r[8] || '').toString().toLowerCase()
+      .replace(/á/g,'a').replace(/é/g,'e').replace(/í/g,'i').replace(/ó/g,'o').replace(/ú/g,'u');
+    if (palabras.length === 0) continue;
+    if (!palabras.every(function(w){ return descNorm.indexOf(w) !== -1; })) continue;
+    var monto = _parsePeso(r[5]);
+    if (monto <= 0) continue;
+    caja.push({
+      movimiento:  String(r[0] || ''),
+      fecha:       String(r[1] || ''),
+      descripcion: String(r[8] || ''),
+      monto:       monto
+    });
+  }
+
+  return { ok: true, proveedor: proveedor, desde: desde || '', hasta: hasta || '', ventas: ventas, pedidos: pedidos, caja: caja };
 }
 
 
@@ -2995,7 +3112,6 @@ var AUTH_EMAILS = {
   'robertson.ine@gmail.com':    { role: 'ADMIN', name: 'Inés' },
   'longhi.yuliana@gmail.com':        { role: 'ADMIN', name: 'Yuliana' },
   'yuliana.longhi@dandelion.edu.ar': { role: 'ADMIN', name: 'Yuliana' },
-  'martinimaria39@gmail.com':        { role: 'FGP', name: 'Maria',  proveedores: ['Yemari','Caballo Negro','La Yaya','Guardianes de la Colmena','El Maiten','Oddis','Groen','Paraisa'] },
   'amandabenedi@gmail.com':          { role: 'FGP', name: 'Amanda', proveedores: [] },
   'lourdelcastillo@gmail.com':       { role: 'FGP', name: 'Luli',   proveedores: ['La Yaya','Oddis'] },
   'belen.ravaza@dandelion.edu.ar':   { role: 'FGP', name: 'Belén',  proveedores: [] },
@@ -3914,7 +4030,7 @@ function apiUpdateProducto(email, productoId, nombre, descripcion) {
   return { ok: true };
 }
 
-function apiUpdateVariante(email, productoId, varianteId, precio, precioPromo, costo, stock, weight, width, height, depth) {
+function apiUpdateVariante(email, productoId, varianteId, precio, precioPromo, costo, stock, weight, width, height, depth, visible) {
   var user = _authGestion(email);
   if (!user) return { ok: false, error: 'Sin permiso.' };
   if (user.role !== 'ADMIN') {
@@ -3943,7 +4059,8 @@ function apiUpdateVariante(email, productoId, varianteId, precio, precioPromo, c
   if (weight !== undefined && weight !== null && weight !== '') body.weight = parseFloat(weight);
   if (width  !== undefined && width  !== null && width  !== '') body.width  = parseFloat(width);
   if (height !== undefined && height !== null && height !== '') body.height = parseFloat(height);
-  if (depth  !== undefined && depth  !== null && depth  !== '') body.depth  = parseFloat(depth);
+  if (depth   !== undefined && depth   !== null && depth   !== '') body.depth   = parseFloat(depth);
+  if (visible !== undefined && visible !== null && visible !== '' && visible !== 'undefined') body.visible = (visible === 'true' || visible === true);
   if (!Object.keys(body).length) return { ok: false, error: 'Sin datos para actualizar.' };
 
   // Fetch valores actuales antes del PUT para poder auditar el antes/después

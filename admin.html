@@ -268,6 +268,61 @@
   #imp-banner { display: none; align-items: center; gap: 10px; background: #fef3c7; border-bottom: 2px solid #f59e0b; padding: 7px 20px; font-size: 12px; color: #92400e; }
   #imp-banner strong { font-weight: 700; }
   #imp-banner button { margin-left: auto; padding: 4px 10px; border: 1px solid #f59e0b; border-radius: 6px; background: #fff; color: #92400e; font-size: 11px; font-weight: 600; cursor: pointer; }
+  /* ── LIQUIDACIÓN PROVEEDOR ───────────────────────── */
+  .liq-filtros { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:20px; }
+  .liq-filtros label { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; }
+  .liq-filtros select, .liq-filtros input { padding:8px 10px; border:1.5px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit; }
+  .liq-filtros select { min-width:170px; }
+  .liq-filtros input { width:120px; }
+  .liq-filtros select:focus, .liq-filtros input:focus { border-color:var(--green); outline:none; }
+  .liq-btn-gen { padding:8px 20px; background:var(--green); color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+  .liq-btn-gen:hover { background:var(--green-dark); }
+  .liq-btn-print { padding:8px 16px; background:#fff; color:var(--green); border:1.5px solid var(--green); border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; margin-left:auto; }
+  .liq-btn-print:hover { background:var(--green-light); }
+  #liq-report { display:none; }
+  .liq-rpt-header { display:flex; align-items:flex-start; gap:16px; padding-bottom:16px; border-bottom:2px solid var(--green-light); margin-bottom:16px; }
+  .liq-rpt-header img { width:60px; height:auto; }
+  .liq-titulo-blk .liq-suptitle { font-family:'Antropos',sans-serif; font-size:12px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+  .liq-titulo-blk .liq-prov-name { font-size:22px; font-weight:800; color:var(--green); }
+  .liq-titulo-blk .liq-periodo { font-size:12px; color:var(--muted); margin-top:2px; }
+  .liq-fecha-gen { font-size:11px; color:var(--muted); margin-left:auto; white-space:nowrap; margin-top:4px; }
+  .liq-strip { display:flex; background:var(--green); color:#fff; border-radius:10px; padding:12px 18px; margin-bottom:16px; gap:0; flex-wrap:wrap; }
+  .liq-stat { display:flex; flex-direction:column; padding:0 16px; }
+  .liq-stat:first-child { padding-left:0; }
+  .liq-stat-label { font-size:10px; opacity:.7; text-transform:uppercase; letter-spacing:.7px; margin-bottom:2px; }
+  .liq-stat-value { font-size:17px; font-weight:700; }
+  .liq-sep { width:1px; background:rgba(255,255,255,.25); align-self:stretch; }
+  .liq-section { background:var(--white,#fff); border-radius:10px; padding:16px 18px; border:1px solid var(--border); margin-bottom:12px; }
+  .liq-section-title { font-size:12px; font-weight:700; color:var(--green); text-transform:uppercase; letter-spacing:1px; border-left:4px solid var(--green); padding-left:10px; margin-bottom:14px; }
+  .liq-sub { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:14px 0 8px; }
+  .liq-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .liq-table th { background:var(--green); color:#fff; padding:8px 11px; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .liq-table th.r, .liq-table td.r { text-align:right; }
+  .liq-table td { padding:7px 11px; border-bottom:1px solid #f0f0f0; }
+  .liq-table tr:nth-child(even) td { background:#fafaf8; }
+  .liq-table tr:last-child td { border-bottom:none; }
+  .liq-table .tr-total td { background:var(--green-light)!important; font-weight:700; border-top:2px solid var(--green-mid)!important; }
+  .liq-vacio { color:var(--muted); font-style:italic; font-size:12px; }
+  .liq-btn-toggle { background:none; border:1.5px solid var(--border); border-radius:8px; padding:5px 12px; font-size:12px; color:var(--muted); cursor:pointer; margin-top:10px; }
+  .liq-btn-toggle:hover { border-color:var(--green); color:var(--green); }
+  #liq-detalle-wrap { display:none; margin-top:12px; }
+  .liq-saldo-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f0f0f0; font-size:13px; }
+  .liq-saldo-final { border-top:2px solid var(--green); margin-top:4px; padding-top:12px; font-size:15px; font-weight:700; display:flex; justify-content:space-between; }
+  .liq-saldo-final.debe .liq-s-monto { color:#b45309; }
+  .liq-saldo-final.ok .liq-s-monto { color:var(--green); }
+  .liq-saldo-final.exceso .liq-s-monto { color:#0369a1; }
+  .liq-s-label { color:var(--muted); }
+  .liq-saldo-final .liq-s-label { color:var(--text); }
+  .liq-loading { text-align:center; padding:40px; color:var(--muted); display:none; }
+  .liq-error { color:#dc2626; font-size:13px; padding:8px 12px; background:#fef2f2; border-radius:8px; margin-bottom:12px; display:none; }
+  @media print {
+    .app-header, .app-sidebar, .liq-filtros, .liq-btn-toggle, .liq-btn-print { display:none!important; }
+    #liq-report { display:block!important; }
+    .liq-strip { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .liq-table th { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .liq-table .tr-total td { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #liq-detalle-wrap { display:block!important; }
+  }
 </style>
 </head>
 <body>
@@ -318,7 +373,6 @@
         <option value="lmdestefano@gmail.com|Lucas|FGP|YEMARI,CABALLO NEGRO,SOL DE PAPEL">Lucas — Yemari / Caballo Negro / Sol de Papel</option>
         <option value="pialucarno@gmail.com|Pía|FGP|EL MAITEN,ODDIS,MIX Y FRUTOS SECOS">Pía — El Maitén / Oddis</option>
         <option value="monicachesta@gmail.com|Monica|FGP|LA YAYA,GUARDIANES COLMENA,GROEN,ODDIS,YEMARI,CABALLO NEGRO">Monica — La Yaya / Guardianes</option>
-        <option value="martinimaria39@gmail.com|Maria|FGP|YEMARI,CABALLO NEGRO,LA YAYA,GUARDIANES COLMENA,EL MAITEN,ODDIS,GROEN,PARAISA">Maria Martini</option>
         <option value="lourdelcastillo@gmail.com|Luli|FGP|LA YAYA,ODDIS">Luli — La Yaya / Oddis</option>
         <option value="francoalini@gmail.com|Franco|FGP|NAZARENO">Franco — Nazareno</option>
         <option value="tiendalimon.natural@gmail.com|Natalia|FGP|TIENDA LIMÓN">Natalia — Tienda Limón</option>
@@ -379,6 +433,9 @@
       <a class="nav-item" href="https://escuela-dandelion.github.io/Comision-Recursos/informe-aportes.html" target="_blank" data-roles="admin,staff,fgp" style="text-decoration:none">
         <span class="nav-icon">💰</span> Informe de Aportes ↗
       </a>
+      <button class="nav-item" id="nav-liquidacion" data-view="liquidacion" data-roles="admin" data-email="robertson.ine@gmail.com" onclick="showView('liquidacion', this)">
+        <span class="nav-icon">💸</span> Liquidación Proveedor
+      </button>
       <div class="nav-section-label">Recursos</div>
       <a class="nav-item" href="https://escuela-dandelion.github.io/Comision-Recursos/wiki-comision-recursos.html#resumen" target="_blank" style="text-decoration:none">
         <span class="nav-icon">📖</span> Wiki ↗
@@ -596,6 +653,116 @@
       <div class="view-title">🚗 Agendar Retiro de Mercadería</div>
       <iframe class="view-iframe" src="retiro-proveedor.html" id="iframe-retiro"></iframe>
     </div>
+
+    <!-- LIQUIDACIÓN PROVEEDOR -->
+    <div class="view" id="view-liquidacion">
+      <div class="view-title" style="display:flex;align-items:center;gap:0">💸 Liquidación de Proveedor
+        <button class="liq-btn-print" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+
+      <div class="liq-error" id="liq-error"></div>
+
+      <div class="liq-filtros">
+        <label>Proveedor</label>
+        <select id="liq-sel-prov">
+          <option value="">— Elegir —</option>
+          <option value="TIENDA LIMON">Tienda Limón</option>
+          <option value="YEMARI">Yemari</option>
+          <option value="LA YAYA">La Yaya</option>
+          <option value="PARAISA">Paraisa</option>
+          <option value="CABALLO NEGRO">Caballo Negro</option>
+          <option value="GUARDIANES COLMENA">Guardianes Colmena</option>
+          <option value="EL MAITEN">El Maiten</option>
+          <option value="ODDIS">Oddis</option>
+          <option value="NAZARENO">Nazareno</option>
+          <option value="GROEN">Groen</option>
+        </select>
+        <label>Desde</label>
+        <input type="text" id="liq-desde" placeholder="dd/mm/aaaa">
+        <label>Hasta</label>
+        <input type="text" id="liq-hasta" placeholder="dd/mm/aaaa">
+        <button class="liq-btn-gen" onclick="liqGenerar()">Generar</button>
+      </div>
+
+      <div class="liq-loading" id="liq-loading">⏳ Cargando datos...</div>
+
+      <div id="liq-report">
+        <!-- Header del reporte -->
+        <div class="liq-rpt-header">
+          <img src="Logo_Diente_de_Leon_transparent.png" alt="DdL">
+          <div class="liq-titulo-blk">
+            <div class="liq-suptitle">Liquidación de Proveedor</div>
+            <div class="liq-prov-name" id="liq-rpt-prov">—</div>
+            <div class="liq-periodo" id="liq-rpt-periodo">—</div>
+          </div>
+          <div class="liq-fecha-gen" id="liq-rpt-fecha"></div>
+        </div>
+
+        <!-- Strip resumen -->
+        <div class="liq-strip">
+          <div class="liq-stat"><span class="liq-stat-label">Ventas</span><span class="liq-stat-value" id="liq-st-v">—</span></div>
+          <div class="liq-sep"></div>
+          <div class="liq-stat"><span class="liq-stat-label">Unidades</span><span class="liq-stat-value" id="liq-st-u">—</span></div>
+          <div class="liq-sep"></div>
+          <div class="liq-stat"><span class="liq-stat-label">Total Costo</span><span class="liq-stat-value" id="liq-st-c">—</span></div>
+          <div class="liq-sep"></div>
+          <div class="liq-stat"><span class="liq-stat-label">Total Pagado</span><span class="liq-stat-value" id="liq-st-p">—</span></div>
+          <div class="liq-sep"></div>
+          <div class="liq-stat"><span class="liq-stat-label">Saldo</span><span class="liq-stat-value" id="liq-st-s">—</span></div>
+        </div>
+
+        <!-- S1: Ventas -->
+        <div class="liq-section">
+          <div class="liq-section-title">Ventas</div>
+          <div class="liq-sub">Resumen por producto</div>
+          <table class="liq-table">
+            <thead><tr><th>#</th><th>Producto</th><th>SKU</th><th class="r">Unidades</th><th class="r">Costo Unit.</th><th class="r">Total Costo</th></tr></thead>
+            <tbody id="liq-tbody-resumen"></tbody>
+          </table>
+          <button class="liq-btn-toggle" id="liq-btn-toggle" onclick="liqToggleDetalle()">▸ Ver detalle por venta</button>
+          <div id="liq-detalle-wrap">
+            <div class="liq-sub">Detalle por venta</div>
+            <table class="liq-table">
+              <thead><tr><th>Fecha</th><th>N° Pedido TN</th><th>Producto</th><th class="r">Unid.</th><th class="r">Costo Unit.</th><th class="r">Total Costo</th></tr></thead>
+              <tbody id="liq-tbody-detalle"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- S2: Pagados -->
+        <div class="liq-section">
+          <div class="liq-section-title">Pedidos Completamente Pagados</div>
+          <table class="liq-table">
+            <thead><tr><th>N° Orden</th><th>Fecha</th><th>Productos</th><th class="r">Total</th><th>Fecha Pago</th></tr></thead>
+            <tbody id="liq-tbody-pagados"></tbody>
+          </table>
+        </div>
+
+        <!-- S3: Parciales -->
+        <div class="liq-section">
+          <div class="liq-section-title">Pedidos Parcialmente Pagados</div>
+          <table class="liq-table">
+            <thead><tr><th>N° Orden</th><th>Fecha</th><th class="r">Total Orden</th></tr></thead>
+            <tbody id="liq-tbody-parciales"></tbody>
+          </table>
+        </div>
+
+        <!-- S4: Caja -->
+        <div class="liq-section">
+          <div class="liq-section-title">Pagos Registrados en Caja</div>
+          <table class="liq-table">
+            <thead><tr><th>N° Mov.</th><th>Fecha</th><th>Descripción</th><th class="r">Monto</th></tr></thead>
+            <tbody id="liq-tbody-caja"></tbody>
+          </table>
+        </div>
+
+        <!-- S5: Saldo -->
+        <div class="liq-section">
+          <div class="liq-section-title">Saldo Pendiente</div>
+          <div id="liq-saldo-box"></div>
+        </div>
+      </div><!-- /#liq-report -->
+    </div><!-- /#view-liquidacion -->
 
     <!-- GESTIÓN DE PRODUCTOS -->
     <div class="view" id="view-gestion-productos">
@@ -875,6 +1042,10 @@ function aplicarPermisos(role) {
   document.querySelectorAll('.nav-item[data-roles]').forEach(function(btn) {
     var roles = btn.getAttribute('data-roles').split(',');
     btn.style.display = roles.indexOf(roleLower) !== -1 ? 'flex' : 'none';
+  });
+  document.querySelectorAll('.nav-item[data-email]').forEach(function(btn) {
+    var required = (btn.getAttribute('data-email') || '').toLowerCase();
+    if (!currentUser || currentUser.email.toLowerCase() !== required) btn.style.display = 'none';
   });
   var marcasActuales = _currentImpersonation ? _currentImpersonation.marcas : null;
   _actualizarNavVentasPedido(marcasActuales);
@@ -1455,7 +1626,7 @@ function poblarFiltrosVentas() {
   // Grados: desde los datos + mapeo conocido
   var gradoSet = {};
   var STAFF_GRADO_MAP = {
-    'Yuliana Longhi':'Jardín','Maria Martini':'Jardín','Ines Robertson':'4to',
+    'Yuliana Longhi':'Jardín','Ines Robertson':'4to',
     'Delfina Salvetti':'6to','Dolo Dominguez':'2do','Gaby Dominguez':'5to',
     'Juan Diaz':'8vo','Karina':'7mo','Monica Chesta':'Maestros/Docentes',
     'Paola':'2do','Pia':'11vo','Sabi':'9no','Yana':'5to','Elina':'3ro','Claudio':'Tiendita'
@@ -1795,7 +1966,7 @@ var _qrPendingToken = null;
 var _ventasCargadas = false;
 
 var QR_STAFF_NAMES = [
-  'Yuliana Longhi','Maria Martini','Amanda Benedi','Ines Robertson','Delfina Salvetti',
+  'Yuliana Longhi','Amanda Benedi','Ines Robertson','Delfina Salvetti',
   'Dolo Dominguez','Gaby Dominguez','Juan Diaz','Karina','Monica Chesta',
   'Paola','Pia','Sabi','Yana','Elina','Claudio'
 ];
@@ -2140,6 +2311,171 @@ function reiniciarQR() {
     document.getElementById('qr-login-wrap').style.display = 'block';
     iniciarQRLogin();
   }
+}
+
+// ══════════════════════════════════════════════════════
+// LIQUIDACIÓN PROVEEDOR
+// ══════════════════════════════════════════════════════
+function liqFmtP(n) { return '$' + Math.round(n||0).toLocaleString('es-AR'); }
+function liqFmtPD(n) { return '$' + (n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function liqEsc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function liqToggleDetalle() {
+  var wrap = document.getElementById('liq-detalle-wrap');
+  var btn  = document.getElementById('liq-btn-toggle');
+  var open = wrap.style.display !== 'none';
+  wrap.style.display = open ? 'none' : 'block';
+  btn.textContent    = open ? '▸ Ver detalle por venta' : '▾ Ocultar detalle por venta';
+}
+
+function liqShowError(msg) {
+  var el = document.getElementById('liq-error');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(function(){ el.style.display='none'; }, 5000);
+}
+
+function liqGenerar() {
+  var prov  = document.getElementById('liq-sel-prov').value;
+  var desde = document.getElementById('liq-desde').value.trim();
+  var hasta = document.getElementById('liq-hasta').value.trim();
+  if (!prov) { liqShowError('Seleccioná un proveedor para continuar.'); return; }
+  document.getElementById('liq-report').style.display  = 'none';
+  document.getElementById('liq-loading').style.display = 'block';
+  document.getElementById('liq-error').style.display   = 'none';
+  document.getElementById('liq-detalle-wrap').style.display = 'none';
+  document.getElementById('liq-btn-toggle').textContent = '▸ Ver detalle por venta';
+  var url = GAS_URL + '?action=liquidacion_proveedor'
+    + '&email=' + encodeURIComponent(currentUser.email)
+    + '&proveedor=' + encodeURIComponent(prov)
+    + (desde ? '&desde=' + encodeURIComponent(desde) : '')
+    + (hasta ? '&hasta=' + encodeURIComponent(hasta) : '');
+  fetch(url)
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      document.getElementById('liq-loading').style.display = 'none';
+      if (!d.ok) { liqShowError('Error: ' + (d.error||'Error desconocido')); return; }
+      liqRender(d);
+    })
+    .catch(function(err){ document.getElementById('liq-loading').style.display='none'; liqShowError('Error de conexión: '+err); });
+}
+
+function liqRender(d) {
+  var ventas  = d.ventas  || [];
+  var pedidos = d.pedidos || [];
+  var caja    = d.caja    || [];
+
+  document.getElementById('liq-rpt-prov').textContent   = d.proveedor;
+  document.getElementById('liq-rpt-periodo').textContent = 'Período: '
+    + (d.desde && d.hasta ? d.desde + ' — ' + d.hasta : d.desde ? 'desde '+d.desde : d.hasta ? 'hasta '+d.hasta : 'todo el período');
+  document.getElementById('liq-rpt-fecha').textContent  = 'Generado: '
+    + new Date().toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  // ── Resumen por producto ──────────────────────────────
+  var porProd={}, totUnid=0, totCosto=0;
+  ventas.forEach(function(v){
+    var k=v.sku||v.producto;
+    if(!porProd[k]) porProd[k]={producto:v.producto,sku:v.sku,unidades:0,costoUnit:v.costoUnit,costo:0};
+    porProd[k].unidades+=v.cantidad; porProd[k].costo+=v.costoTotal;
+    totUnid+=v.cantidad; totCosto+=v.costoTotal;
+  });
+  var filas=Object.values(porProd).sort(function(a,b){return b.costo-a.costo;});
+  var tbR=document.getElementById('liq-tbody-resumen'); tbR.innerHTML='';
+  if(!filas.length) {
+    tbR.innerHTML='<tr><td colspan="6" class="liq-vacio">Sin ventas en el período</td></tr>';
+  } else {
+    filas.forEach(function(f,i){
+      tbR.innerHTML+='<tr><td>'+(i+1)+'</td><td>'+liqEsc(f.producto)+'</td>'
+        +'<td style="color:#9ca3af;font-size:11px">'+liqEsc(f.sku)+'</td>'
+        +'<td class="r">'+f.unidades+'</td><td class="r">'+liqFmtP(f.costoUnit)+'</td>'
+        +'<td class="r" style="font-weight:700">'+liqFmtP(f.costo)+'</td></tr>';
+    });
+    tbR.innerHTML+='<tr class="tr-total"><td colspan="3">TOTAL</td><td class="r">'+totUnid+'</td><td></td><td class="r">'+liqFmtP(totCosto)+'</td></tr>';
+  }
+
+  // ── Detalle ────────────────────────────────────────────
+  var tbD=document.getElementById('liq-tbody-detalle'); tbD.innerHTML='';
+  ventas.forEach(function(v){
+    tbD.innerHTML+='<tr><td>'+liqEsc(v.fecha)+'</td>'
+      +'<td style="font-family:monospace;font-size:12px">'+liqEsc(v.pedido)+'</td>'
+      +'<td>'+liqEsc(v.producto)+'</td><td class="r">'+v.cantidad+'</td>'
+      +'<td class="r">'+liqFmtP(v.costoUnit)+'</td>'
+      +'<td class="r" style="font-weight:600">'+liqFmtP(v.costoTotal)+'</td></tr>';
+  });
+  if(ventas.length) tbD.innerHTML+='<tr class="tr-total"><td colspan="3">TOTAL</td><td class="r">'+totUnid+'</td><td></td><td class="r">'+liqFmtP(totCosto)+'</td></tr>';
+
+  // ── Pedidos Pagados ────────────────────────────────────
+  var pagados  =pedidos.filter(function(p){return p.estadoPago==='Pagado';});
+  var parciales=pedidos.filter(function(p){return p.estadoPago==='Parcialmente pagado';});
+  var sinPago  =pedidos.filter(function(p){return p.estadoPago!=='Pagado'&&p.estadoPago!=='Parcialmente pagado';});
+  var tbPag=document.getElementById('liq-tbody-pagados'); tbPag.innerHTML='';
+  var totPag=0;
+  if(!pagados.length) {
+    tbPag.innerHTML='<tr><td colspan="5" class="liq-vacio">Sin pedidos completamente pagados</td></tr>';
+  } else {
+    pagados.forEach(function(p){
+      totPag+=p.total;
+      var prodLine=p.productos.split('\n').slice(0,2).map(function(l){return l.trim();}).join(' · ')+(p.productos.split('\n').length>2?' …':'');
+      tbPag.innerHTML+='<tr>'
+        +'<td style="font-family:monospace;font-size:12px;white-space:nowrap">'+liqEsc(p.norden)+'</td>'
+        +'<td style="white-space:nowrap">'+liqEsc(p.fecha)+'</td>'
+        +'<td style="font-size:12px;color:#555;max-width:200px">'+liqEsc(prodLine)+'</td>'
+        +'<td class="r" style="font-weight:600;white-space:nowrap">'+liqFmtP(p.total)+'</td>'
+        +'<td style="white-space:nowrap">'+liqEsc(p.fechaPago)+'</td></tr>';
+    });
+    tbPag.innerHTML+='<tr class="tr-total"><td colspan="3">TOTAL</td><td class="r">'+liqFmtP(totPag)+'</td><td></td></tr>';
+  }
+
+  // ── Pedidos Parciales ──────────────────────────────────
+  var tbParc=document.getElementById('liq-tbody-parciales'); tbParc.innerHTML='';
+  var totParc=0;
+  if(!parciales.length) {
+    tbParc.innerHTML='<tr><td colspan="3" class="liq-vacio">Sin pedidos parcialmente pagados</td></tr>';
+  } else {
+    parciales.forEach(function(p){
+      totParc+=p.total;
+      tbParc.innerHTML+='<tr>'
+        +'<td style="font-family:monospace;font-size:12px;white-space:nowrap">'+liqEsc(p.norden)+'</td>'
+        +'<td style="white-space:nowrap">'+liqEsc(p.fecha)+'</td>'
+        +'<td class="r" style="font-weight:600">'+liqFmtP(p.total)+'</td></tr>';
+    });
+    tbParc.innerHTML+='<tr class="tr-total"><td colspan="2">TOTAL</td><td class="r">'+liqFmtP(totParc)+'</td></tr>';
+  }
+  if(sinPago.length) tbParc.innerHTML+='<tr><td colspan="3" style="font-size:12px;color:var(--muted);padding-top:8px">Sin pago registrado: '+sinPago.map(function(p){return liqEsc(p.norden);}).join(', ')+'</td></tr>';
+
+  // ── Caja ────────────────────────────────────────────────
+  var tbC=document.getElementById('liq-tbody-caja'); tbC.innerHTML='';
+  var totCajaPagado=0;
+  if(!caja.length) {
+    tbC.innerHTML='<tr><td colspan="4" class="liq-vacio">Sin movimientos en Caja para este proveedor</td></tr>';
+  } else {
+    caja.forEach(function(c){
+      totCajaPagado+=c.monto;
+      tbC.innerHTML+='<tr>'
+        +'<td style="color:#9ca3af;font-size:12px">'+liqEsc(c.movimiento)+'</td>'
+        +'<td style="white-space:nowrap">'+liqEsc(c.fecha)+'</td>'
+        +'<td style="font-size:12px">'+liqEsc(c.descripcion)+'</td>'
+        +'<td class="r" style="font-weight:600;color:var(--green-dark);white-space:nowrap">'+liqFmtPD(c.monto)+'</td></tr>';
+    });
+    tbC.innerHTML+='<tr class="tr-total"><td colspan="3">TOTAL PAGADO</td><td class="r">'+liqFmtPD(totCajaPagado)+'</td></tr>';
+  }
+
+  // ── Saldo ────────────────────────────────────────────────
+  var saldo=totCosto-totCajaPagado;
+  var sc=saldo>100?'debe':saldo<-100?'exceso':'ok';
+  var slbl=saldo>100?'Saldo pendiente a pagar al proveedor':saldo<-100?'Pagado de más (proveedor nos debe)':'Cuenta al día';
+  document.getElementById('liq-saldo-box').innerHTML=
+    '<div class="liq-saldo-row"><span class="liq-s-label">Total costo de ventas</span><span class="liq-s-monto">'+liqFmtPD(totCosto)+'</span></div>'
+    +'<div class="liq-saldo-row"><span class="liq-s-label">Total pagado (Caja)</span><span class="liq-s-monto">'+liqFmtPD(totCajaPagado)+'</span></div>'
+    +'<div class="liq-saldo-final '+sc+'"><span class="liq-s-label">'+slbl+'</span><span class="liq-s-monto">'+liqFmtPD(Math.abs(saldo))+'</span></div>';
+
+  // ── Strip ──────────────────────────────────────────────
+  document.getElementById('liq-st-v').textContent=ventas.length;
+  document.getElementById('liq-st-u').textContent=totUnid;
+  document.getElementById('liq-st-c').textContent=liqFmtP(totCosto);
+  document.getElementById('liq-st-p').textContent=liqFmtP(totCajaPagado);
+  document.getElementById('liq-st-s').textContent=(saldo>=0?'':'-')+liqFmtP(Math.abs(saldo));
+
+  document.getElementById('liq-report').style.display='block';
 }
 </script>
 <!-- Modal: Agregar Notas -->

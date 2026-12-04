@@ -243,6 +243,10 @@ textarea.field { min-height: 90px; resize: vertical; }
 /* stock editor */
 .stock-infinito-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; }
 .stock-infinito-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+.variante-visible-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 10px; }
+.pill-oculto { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; background: #f3f4f6; border: 1px solid #d1d5db; color: #6b7280; font-size: 12px; font-weight: 500; }
+.link-toggle-visible { color: var(--green); cursor: pointer; font-size: 12px; text-decoration: none; }
+.link-toggle-visible:hover { text-decoration: underline; }
 .stock-ubicaciones { display: flex; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
 .stock-ubicaciones > div { flex: 1; min-width: 100px; }
 .stock-total-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px; }
@@ -1071,6 +1075,16 @@ function calcularMargen(precio, costo) {
   return Math.round(m) + ' %';
 }
 
+function toggleVisiblePanel(vid) {
+  var input   = document.getElementById('visible-' + vid);
+  var pill    = document.getElementById('pill-oculto-' + vid);
+  var link    = document.getElementById('toggle-visible-' + vid);
+  var activo  = input.value === 'true';
+  input.value = activo ? 'false' : 'true';
+  pill.style.display  = activo ? '' : 'none';
+  link.textContent    = activo ? 'Mostrar' : 'Ocultar';
+}
+
 function actualizarMargen(varianteId) {
   var precioEl = document.getElementById('precio-' + varianteId);
   if (!precioEl) return;
@@ -1089,8 +1103,14 @@ function renderEditPrecios(variantes) {
         '<input type="hidden" id="costo-' + v.id + '" value="' + v.costo + '">'
       : '<div class="input-precio"><span>$</span>' +
         '<input class="field" id="costo-' + v.id + '" type="number" step="1" value="' + v.costo + '" oninput="actualizarMargen(\'' + v.id + '\')"></div>';
+    var esVisible = v.activo !== false;
     return '<div class="variante-editor">' +
       '<div class="variante-nombre">' + esc(v.nombre || v.sku || 'Variante ' + (i+1)) + '</div>' +
+      '<div class="variante-visible-row">' +
+        '<input type="hidden" id="visible-' + v.id + '" value="' + esVisible + '">' +
+        '<span class="pill-oculto" id="pill-oculto-' + v.id + '" style="' + (esVisible ? 'display:none' : '') + '">👁 Oculto</span>' +
+        '<a class="link-toggle-visible" id="toggle-visible-' + v.id + '" onclick="toggleVisiblePanel(\'' + v.id + '\');return false;" href="#">' + (esVisible ? 'Ocultar' : 'Mostrar') + '</a>' +
+      '</div>' +
       '<div class="field-row">' +
         '<div><label class="field-label">Precio de venta</label>' +
           '<div class="input-precio"><span>$</span>' +
@@ -1326,10 +1346,12 @@ function guardarPrecios() {
     var promo  = document.getElementById('promo-'  + v.id).value;
     var costoEl = document.getElementById('costo-' + v.id);
     var costo   = costoEl ? costoEl.value : String(v.costo || 0);
-    var params = { action: 'update_variante', email: currentUser.email, producto_id: String(_productoActual.id), variante_id: String(v.id), precio: precio, precio_promo: promo };
+    var visibleEl = document.getElementById('visible-' + v.id);
+    var visible   = visibleEl ? visibleEl.value : null;
+    var params = { action: 'update_variante', email: currentUser.email, producto_id: String(_productoActual.id), variante_id: String(v.id), precio: precio, precio_promo: promo, visible: visible };
     if (currentUser.role !== 'FGP_EXT') params.costo = costo;
     var _pPr = new URLSearchParams(params);
-    return fetch(GAS_URL + '?' + _pPr.toString(), { redirect: 'follow' }).then(function(r) { return r.json().then(function(d) { return { d: d, v: v, precio: precio, promo: promo, costo: costo }; }); });
+    return fetch(GAS_URL + '?' + _pPr.toString(), { redirect: 'follow' }).then(function(r) { return r.json().then(function(d) { return { d: d, v: v, precio: precio, promo: promo, costo: costo, visible: visible }; }); });
   });
   Promise.all(promesas).then(function(resultados) {
     btn.disabled = false;
@@ -1342,6 +1364,7 @@ function guardarPrecios() {
         _auditLog('Producto', label, 'precio', ant.precio, r.precio);
         _auditLog('Producto', label, 'precio_promo', ant.promo, r.promo);
         _auditLog('Producto', label, 'costo', ant.costo, r.costo);
+        if (r.visible !== null && String(r.v.activo) !== r.visible) _auditLog('Producto', label, 'visible', r.v.activo, r.visible === 'true');
       });
       setSt('precios', '✓ Guardado', true); actualizarVariantesLocales('precios');
     }
