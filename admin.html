@@ -747,7 +747,7 @@
         <div class="liq-section">
           <div class="liq-section-title">Pedidos Parcialmente Pagados</div>
           <table class="liq-table">
-            <thead><tr><th>N° Orden</th><th>Fecha</th><th class="r">Total Orden</th></tr></thead>
+            <thead><tr><th>N° Orden</th><th>Fecha</th><th class="r">Total Orden</th><th class="r">Pagado</th><th class="r">Saldo</th></tr></thead>
             <tbody id="liq-tbody-parciales"></tbody>
           </table>
         </div>
@@ -2452,18 +2452,23 @@ function liqRender(d) {
   var tbParc=document.getElementById('liq-tbody-parciales'); tbParc.innerHTML='';
   var totParc=0;
   if(!parciales.length) {
-    tbParc.innerHTML='<tr><td colspan="3" class="liq-vacio">Sin pedidos parcialmente pagados</td></tr>';
+    tbParc.innerHTML='<tr><td colspan="5" class="liq-vacio">Sin pedidos parcialmente pagados</td></tr>';
   } else {
+    var totParcPagado=0;
     parciales.forEach(function(p){
       totParc+=p.total;
+      totParcPagado+=(p.montoPagado||0);
+      var saldo=p.total-(p.montoPagado||0);
       tbParc.innerHTML+='<tr>'
         +'<td style="font-family:monospace;font-size:12px;white-space:nowrap">'+liqEsc(p.norden)+'</td>'
         +'<td style="white-space:nowrap">'+liqEsc(p.fecha)+'</td>'
-        +'<td class="r" style="font-weight:600">'+liqFmtP(p.total)+'</td></tr>';
+        +'<td class="r">'+liqFmtP(p.total)+'</td>'
+        +'<td class="r" style="color:#16a34a">'+liqFmtP(p.montoPagado||0)+'</td>'
+        +'<td class="r" style="font-weight:700;color:#dc2626">'+liqFmtP(saldo)+'</td></tr>';
     });
-    tbParc.innerHTML+='<tr class="tr-total"><td colspan="2">TOTAL</td><td class="r">'+liqFmtP(totParc)+'</td></tr>';
+    tbParc.innerHTML+='<tr class="tr-total"><td colspan="2">TOTAL</td><td class="r">'+liqFmtP(totParc)+'</td><td class="r">'+liqFmtP(totParcPagado)+'</td><td class="r">'+liqFmtP(totParc-totParcPagado)+'</td></tr>';
   }
-  if(sinPago.length) tbParc.innerHTML+='<tr><td colspan="3" style="font-size:12px;color:var(--muted);padding-top:8px">Sin pago registrado: '+sinPago.map(function(p){return liqEsc(p.norden);}).join(', ')+'</td></tr>';
+  if(sinPago.length) tbParc.innerHTML+='<tr><td colspan="5" style="font-size:12px;color:var(--muted);padding-top:8px">Sin pago registrado: '+sinPago.map(function(p){return liqEsc(p.norden);}).join(', ')+'</td></tr>';
 
   // ── Caja ────────────────────────────────────────────────
   var tbC=document.getElementById('liq-tbody-caja'); tbC.innerHTML='';

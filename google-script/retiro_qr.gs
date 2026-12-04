@@ -1,4 +1,4 @@
-// v2026-12-04d — fix fechas: usar _fmtDate con Utilities.formatDate en ventas/pedidos/caja
+// v2026-12-04e — liquidacion: montoPagado en parciales cruzando ORD desde Caja
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -702,6 +702,20 @@ function _getLiquidacionProveedor(email, proveedor, desde, hasta) {
       monto:       monto
     });
   }
+
+  // Cruzar montoPagado en cada pedido parcial usando descripciones de Caja
+  var cajaByOrden = {};
+  caja.forEach(function(c) {
+    var m = c.descripcion.match(/ORD-\d{4}-\d+/i);
+    if (m) {
+      var k = m[0].toUpperCase();
+      cajaByOrden[k] = (cajaByOrden[k] || 0) + c.monto;
+    }
+  });
+  pedidos.forEach(function(p) {
+    var k = p.norden.toUpperCase();
+    p.montoPagado = cajaByOrden[k] || 0;
+  });
 
   return { ok: true, proveedor: proveedor, desde: desde || '', hasta: hasta || '', ventas: ventas, pedidos: pedidos, caja: caja };
 }
