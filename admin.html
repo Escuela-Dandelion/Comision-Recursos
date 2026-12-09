@@ -1294,15 +1294,33 @@ function abrirModalEtiqueta(i) {
   var v = _ventasFiltradasActuales[i];
   document.getElementById('et-info-nombre').textContent = v.nombre || '';
   document.getElementById('et-info-email').textContent  = v.email  || '';
-  document.getElementById('et-contenido').value = '';
-  document.getElementById('et-peso').value      = '0.5';
-  document.getElementById('et-largo').value     = '20';
-  document.getElementById('et-ancho').value     = '15';
-  document.getElementById('et-alto').value      = '10';
+  document.getElementById('et-contenido').value = 'Calculando…';
+  document.getElementById('et-peso').value      = '';
+  document.getElementById('et-largo').value     = '';
+  document.getElementById('et-ancho').value     = '';
+  document.getElementById('et-alto').value      = '';
   document.getElementById('et-resultado').style.display = 'none';
-  document.getElementById('et-btn-generar').disabled    = false;
+  document.getElementById('et-btn-generar').disabled    = true;
   document.getElementById('et-btn-generar').textContent = 'Generar etiqueta';
   document.getElementById('v-modal-etiqueta').classList.add('open');
+  fetch(GAS_URL + '?action=getOrderEnvioData&orderId=' + encodeURIComponent(v.id), { redirect: 'follow' })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      document.getElementById('et-contenido').value = d.contenido || '';
+      document.getElementById('et-peso').value      = d.peso  || '0.5';
+      document.getElementById('et-largo').value     = d.largo || '20';
+      document.getElementById('et-ancho').value     = d.ancho || '15';
+      document.getElementById('et-alto').value      = d.alto  || '10';
+      document.getElementById('et-btn-generar').disabled = false;
+    })
+    .catch(function() {
+      document.getElementById('et-contenido').value = '';
+      document.getElementById('et-peso').value      = '0.5';
+      document.getElementById('et-largo').value     = '20';
+      document.getElementById('et-ancho').value     = '15';
+      document.getElementById('et-alto').value      = '10';
+      document.getElementById('et-btn-generar').disabled = false;
+    });
 }
 
 function generarEtiqueta() {

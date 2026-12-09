@@ -410,6 +410,11 @@ function doGetInterno(e) {
     return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
   }
 
+  if (action === 'getOrderEnvioData') {
+    var res = getOrderEnvioData(e.parameter.orderId || '');
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  }
+
   if (action === 'update_producto') {
     var res = apiUpdateProducto(e.parameter.email || '', e.parameter.producto_id || '', e.parameter.nombre, e.parameter.descripcion);
     return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
@@ -4867,6 +4872,46 @@ function _setMedidas(dryRun) {
 
 // ── AUDIT LOG ─────────────────────────────────────────────────────────────────
 // ── ENVIA.COM ETIQUETAS ──────────────────────────────────────────────────────
+
+function getOrderEnvioData(orderId) {
+  var order = fetchOrder(String(orderId));
+  if (!order || !order.id) return { ok: false, error: 'Orden no encontrada' };
+
+  var items      = order.products || [];
+  var pesoTotal  = 0;
+  var altoTotal  = 0;
+  var largoMax   = 0;
+  var anchoMax   = 0;
+  var partes     = [];
+
+  items.forEach(function(item) {
+    var qty    = parseInt(item.quantity || 1);
+    var nombre = item.name || '';
+    if (nombre) partes.push(nombre + (qty > 1 ? ' x' + qty : ''));
+    try {
+      var url  = 'https://api.tiendanube.com/v1/' + CONFIG.STORE_ID + '/products/' + item.product_id + '/variants/' + item.variant_id;
+      var resp = UrlFetchApp.fetch(url, { headers: _tnHeaders(), muteHttpExceptions: true });
+      if (resp.getResponseCode() === 200) {
+        var v = JSON.parse(resp.getContentText());
+        pesoTotal += parseFloat(v.weight || 0) * qty;
+        altoTotal += parseFloat(v.height || 0) * qty;
+        var l = parseFloat(v.depth || 0);
+        var a = parseFloat(v.width || 0);
+        if (l > largoMax) largoMax = l;
+        if (a > anchoMax) anchoMax = a;
+      }
+    } catch(e) {}
+  });
+
+  return {
+    ok:        true,
+    contenido: partes.join(', ') || 'Productos agroecologicos',
+    peso:      pesoTotal > 0.1  ? Math.round(pesoTotal * 100) / 100 : 0.5,
+    largo:     largoMax  > 5    ? Math.round(largoMax)               : 20,
+    ancho:     anchoMax  > 5    ? Math.round(anchoMax)               : 15,
+    alto:      altoTotal > 5    ? Math.round(altoTotal)              : 10
+  };
+}
 
 var _ENVIA_API = 'https://api.envia.com';
 
