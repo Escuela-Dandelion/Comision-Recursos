@@ -163,6 +163,14 @@ function doPost(e) {
         return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
       }
     }
+    if (action === 'cancelarEtiquetaEnvia') {
+      try {
+        var resultado = cancelarEtiquetaEnvia(body);
+        return ContentService.createTextOutput(JSON.stringify(resultado)).setMimeType(ContentService.MimeType.JSON);
+      } catch(err) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
 
     // Webhook de TiendaNube
     var evento  = body.event || '';
@@ -3302,6 +3310,10 @@ function getRetirosData(estadoFiltro, diasFiltro) {
       discount:      parseFloat(row[11] || 0),
       discount_type: String(row[12] || ''),
       envio:         String(row[13] || ''),
+      tracking:      String(row[14] || ''),
+      labelUrl:      String(row[15] || ''),
+      shipmentId:    String(row[16] || ''),
+      trackUrl:      row[14] ? 'https://envia.com/rastreo?label=' + row[14] + '&cntry_code=ar' : '',
       proveedores:   Object.keys(proveedoresMap[String(row[1] || '')] || {}),
       phone:         phoneMapRet[String(row[3] || '').toLowerCase().trim()] || ''
     });
@@ -4871,6 +4883,39 @@ function _setMedidas(dryRun) {
 }
 
 // ── AUDIT LOG ─────────────────────────────────────────────────────────────────
+
+function listarVariantesSinPeso() {
+  var page = 1, sinPeso = [], total = 0;
+  while (true) {
+    var url  = 'https://api.tiendanube.com/v1/' + CONFIG.STORE_ID + '/products?per_page=50&page=' + page;
+    var resp = UrlFetchApp.fetch(url, { headers: _tnHeaders(), muteHttpExceptions: true });
+    var productos = JSON.parse(resp.getContentText());
+    if (!Array.isArray(productos) || !productos.length) break;
+    productos.forEach(function(p) {
+      (p.variants || []).forEach(function(v) {
+        total++;
+        var sinW = !parseFloat(v.weight || 0);
+        var sinD = !parseFloat(v.depth  || 0) && !parseFloat(v.width || 0) && !parseFloat(v.height || 0);
+        if (sinW || sinD) {
+          sinPeso.push({
+            producto:  p.name && (p.name.es || p.name.es_ar || Object.values(p.name)[0] || ''),
+            sku:       v.sku || '',
+            peso:      v.weight || 0,
+            largo:     v.depth  || 0,
+            ancho:     v.width  || 0,
+            alto:      v.height || 0
+          });
+        }
+      });
+    });
+    if (productos.length < 50) break;
+    page++;
+  }
+  Logger.log('=== Variantes sin peso o dimensiones: ' + sinPeso.length + ' / ' + total + ' ===');
+  sinPeso.forEach(function(v) {
+    Logger.log('• ' + v.producto + ' [' + v.sku + '] — peso:' + v.peso + 'kg  ' + v.largo + 'x' + v.ancho + 'x' + v.alto + 'cm');
+  });
+}
 // ── ENVIA.COM ETIQUETAS ──────────────────────────────────────────────────────
 
 function getOrderEnvioData(orderId) {
@@ -5061,19 +5106,21 @@ function generarEtiquetaEnvia(body) {
   var d = genResult.data && genResult.data[0];
   if (!d) return { ok: false, error: 'Error al generar etiqueta', raw: genResult };
 
-  _guardarTrackingRetiro(String(body.orderId), d.trackingNumber, d.label);
+  _guardarTrackingRetiro(String(body.orderId), d.trackingNumber, d.label, String(d.shipmentId || ''));
 
   return {
-    ok:           true,
-    label:        d.label,
+    ok:             true,
+    label:          d.label,
     trackingNumber: d.trackingNumber,
-    carrier:      mejor.carrier,
-    carrierLabel: mejor.carrierDescription || mejor.carrierLabel || mejor.carrier,
-    totalPrice:   d.totalPrice || mejor.totalPrice
+    shipmentId:     String(d.shipmentId || ''),
+    trackUrl:       d.trackUrl || ('https://envia.com/rastreo?label=' + d.trackingNumber + '&cntry_code=ar'),
+    carrier:        mejor.carrier,
+    carrierLabel:   mejor.carrierDescription || mejor.carrierLabel || mejor.carrier,
+    totalPrice:     d.totalPrice || mejor.totalPrice
   };
 }
 
-function _guardarTrackingRetiro(orderId, tracking, labelUrl) {
+function _guardarTrackingRetiro(orderId, tracking, labelUrl, shipmentId) {
   try {
     var ss    = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID);
     var sheet = ss.getSheetByName('Retiros');
@@ -5083,11 +5130,32 @@ function _guardarTrackingRetiro(orderId, tracking, labelUrl) {
       if (String(data[i][0]) === String(orderId)) {
         sheet.getRange(i + 1, 15).setValue(tracking);
         sheet.getRange(i + 1, 16).setValue(labelUrl);
+        if (shipmentId) sheet.getRange(i + 1, 17).setValue(shipmentId);
         _invalidarCacheRetiros();
         return;
       }
     }
   } catch(e) { Logger.log('_guardarTrackingRetiro error: ' + e); }
+}
+
+function cancelarEtiquetaEnvia(body) {
+  var orderId    = String(body.orderId || '');
+  var shipmentId = String(body.shipmentId || '');
+  if (!shipmentId) return { ok: false, error: 'Falta shipmentId' };
+
+  var resp = UrlFetchApp.fetch(_ENVIA_API + '/ship/generate/' + shipmentId, {
+    method:             'delete',
+    headers:            _enviaHeaders(),
+    muteHttpExceptions: true
+  });
+  Logger.log('[envia] cancel status: ' + resp.getResponseCode() + ' body: ' + resp.getContentText().substring(0, 300));
+  var result = JSON.parse(resp.getContentText());
+
+  if (resp.getResponseCode() === 200 && result.meta !== 'error') {
+    _guardarTrackingRetiro(orderId, '', '', '');
+    return { ok: true };
+  }
+  return { ok: false, error: result.error && result.error.message || 'Error al cancelar', raw: result };
 }
 
 // ── FIN ENVIA.COM ────────────────────────────────────────────────────────────

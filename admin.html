@@ -1367,6 +1367,36 @@ function generarEtiqueta() {
   });
 }
 
+function verEtiqueta(i) {
+  var v = _ventasFiltradasActuales[i];
+  if (v.labelUrl) window.open(v.labelUrl, '_blank');
+}
+
+function rastrearEnvio(i) {
+  var v = _ventasFiltradasActuales[i];
+  if (v.trackUrl) window.open(v.trackUrl, '_blank');
+}
+
+function confirmarCancelEtiqueta(i) {
+  var v = _ventasFiltradasActuales[i];
+  if (!confirm('Cancelar etiqueta de la orden #' + v.numero + '?\nTracking: ' + v.tracking + '\n\nEsta acción no se puede deshacer.')) return;
+  fetch(GAS_URL, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'cancelarEtiquetaEnvia', orderId: v.id, shipmentId: v.shipmentId })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.ok) {
+      alert('Etiqueta cancelada. Recarga la vista para ver el cambio.');
+      cargarVentas(true);
+    } else {
+      alert('Error al cancelar: ' + (d.error || 'Error desconocido'));
+    }
+  })
+  .catch(function() { alert('Error de conexion'); });
+}
+
 // ── VENTAS DOTS MENU ─────────────────────────────────────────
 var _vRowActual = null;
 
@@ -1956,7 +1986,13 @@ function renderVentas(rows) {
             '<div class="v-dots-menu" id="vmenu-' + i + '">' +
               ((v.estado === 'Pendiente' || v.estado === 'Parcial' || v.parcial) && !(currentUser && currentUser.role === 'FGP_EXT') ? '<button class="v-dots-item" onclick="closeVMenus();abrirModalEntregar(' + i + ')">✅ Marcar como entregado</button>' : '') +
               '<button class="v-dots-item" onclick="closeVMenus();abrirModalNotas(' + i + ')">📝 Agregar / editar notas</button>' +
-              (v.envio === 'Envio a Domicilio' && currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'DESPACHANTE') ? '<button class="v-dots-item" onclick="closeVMenus();abrirModalEtiqueta(' + i + ')">📦 Generar etiqueta</button>' : '') +
+              (v.envio === 'Envio a Domicilio' && currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'DESPACHANTE') ?
+                (v.tracking
+                  ? '<button class="v-dots-item" onclick="closeVMenus();verEtiqueta(' + i + ')">🔗 Ver etiqueta</button>' +
+                    '<button class="v-dots-item" onclick="closeVMenus();rastrearEnvio(' + i + ')">📍 Rastrear envio</button>' +
+                    '<button class="v-dots-item" style="color:#dc2626" onclick="closeVMenus();confirmarCancelEtiqueta(' + i + ')">✕ Cancelar etiqueta</button>'
+                  : '<button class="v-dots-item" onclick="closeVMenus();abrirModalEtiqueta(' + i + ')">📦 Generar etiqueta</button>')
+              : '') +
             '</div>' +
           '</div>' +
         '</td>' +
