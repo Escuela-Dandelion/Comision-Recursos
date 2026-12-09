@@ -4870,6 +4870,37 @@ function _setMedidas(dryRun) {
 
 var _ENVIA_API = 'https://api.envia.com';
 
+function testGenerarEtiqueta() {
+  var NUMERO_ORDEN = 830;
+  var ss    = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID);
+  var sheet = ss.getSheetByName('Retiros');
+  var data  = sheet.getDataRange().getValues();
+  var ordenId = null;
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][1]) === String(NUMERO_ORDEN)) { ordenId = String(data[i][0]); break; }
+  }
+  if (!ordenId) { Logger.log('No se encontró la orden #' + NUMERO_ORDEN + ' en Retiros'); return; }
+  Logger.log('ID interno: ' + ordenId);
+  var resultado = generarEtiquetaEnvia({ orderId: ordenId, peso: 0.5, largo: 20, ancho: 15, alto: 10, contenido: 'Cremas de Cuerpo' });
+  Logger.log('RESULTADO: ' + JSON.stringify(resultado));
+}
+
+function testListarCarriers() {
+  var order = fetchOrder('2121147069');
+  var origen  = _enviaOrigen();
+  var destino = _enviaDestino(order);
+  var paquete = [{ type:'box', content:'test', amount:1, declaredValue:1000, weight:0.5, weightUnit:'KG', lengthUnit:'CM', dimensions:{ length:20, width:15, height:10 } }];
+  var carriers = ['andreani','oca','correoargentino','treggo','laargen','moova'];
+  carriers.forEach(function(carrier) {
+    var payload = { origin:origen, destination:destino, packages:paquete, shipment:{ carrier:carrier, type:1 } };
+    var resp = UrlFetchApp.fetch(_ENVIA_API + '/ship/rate/', {
+      method:'post', contentType:'application/json',
+      headers:_enviaHeaders(), payload:JSON.stringify(payload), muteHttpExceptions:true
+    });
+    Logger.log(carrier + ' → ' + resp.getResponseCode() + ': ' + resp.getContentText().substring(0, 200));
+  });
+}
+
 function _enviaHeaders() {
   return {
     'Authorization': 'Bearer ' + _P.getProperty('ENVIA_TOKEN'),
@@ -4883,6 +4914,20 @@ function _enviaOrigen() {
   return JSON.parse(json);
 }
 
+var _AR_PROVINCIAS = {
+  'Buenos Aires': 'B', 'Ciudad Autónoma de Buenos Aires': 'C', 'CABA': 'C',
+  'Catamarca': 'K', 'Chaco': 'H', 'Chubut': 'U', 'Córdoba': 'X', 'Corrientes': 'W',
+  'Entre Ríos': 'E', 'Formosa': 'P', 'Jujuy': 'Y', 'La Pampa': 'L', 'La Rioja': 'F',
+  'Mendoza': 'M', 'Misiones': 'N', 'Neuquén': 'Q', 'Río Negro': 'R', 'Salta': 'A',
+  'San Juan': 'J', 'San Luis': 'D', 'Santa Cruz': 'Z', 'Santa Fe': 'S',
+  'Santiago del Estero': 'G', 'Tierra del Fuego': 'V', 'Tucumán': 'T'
+};
+
+function _provinciaCode(nombre) {
+  if (!nombre) return '';
+  return _AR_PROVINCIAS[nombre] || _AR_PROVINCIAS[nombre.trim()] || nombre.substring(0, 2).toUpperCase();
+}
+
 function _enviaDestino(order) {
   var addr = order.shipping_address || {};
   return {
@@ -4893,7 +4938,7 @@ function _enviaDestino(order) {
     number:     addr.number   || 'S/N',
     district:   addr.floor    || '',
     city:       addr.city     || '',
-    state:      addr.province || '',
+    state:      _provinciaCode(addr.province || ''),
     country:    'AR',
     postalCode: addr.zipcode  || ''
   };
@@ -4920,23 +4965,25 @@ function generarEtiquetaEnvia(body) {
     }
   }];
 
-  var ratePayload = {
-    origin:      origen,
-    destination: destino,
-    packages:    paquete,
-    shipment:    { type: 1 }
-  };
-  var rateResp = UrlFetchApp.fetch(_ENVIA_API + '/ship/rate/', {
-    method:             'post',
-    contentType:        'application/json',
-    headers:            _enviaHeaders(),
-    payload:            JSON.stringify(ratePayload),
-    muteHttpExceptions: true
+  // Cotizar los 3 carriers disponibles y elegir el más barato
+  var _CARRIERS = [
+    { carrier: 'andreani',       service: 'ground'        },
+    { carrier: 'oca',            service: 'oca_PP'        },
+    { carrier: 'correoArgentino',service: 'standard_dom'  }
+  ];
+  var opciones = [];
+  _CARRIERS.forEach(function(c) {
+    var ratePayload = { origin:origen, destination:destino, packages:paquete, shipment:{ carrier:c.carrier, service:c.service, type:1 } };
+    var rateResp = UrlFetchApp.fetch(_ENVIA_API + '/ship/rate/', {
+      method:'post', contentType:'application/json',
+      headers:_enviaHeaders(), payload:JSON.stringify(ratePayload), muteHttpExceptions:true
+    });
+    var rb = JSON.parse(rateResp.getContentText());
+    var items = Array.isArray(rb) ? rb : (rb.data || []);
+    items.forEach(function(r) { opciones.push(r); });
+    Logger.log('[envia] rate ' + c.carrier + ': ' + rateResp.getResponseCode() + ' opciones: ' + items.length);
   });
-  Logger.log('[envia] rate status: ' + rateResp.getResponseCode() + ' body: ' + rateResp.getContentText().substring(0, 400));
-  var rateBody = JSON.parse(rateResp.getContentText());
-  var opciones = Array.isArray(rateBody) ? rateBody : (rateBody.data || []);
-  if (!opciones.length) return { ok: false, error: 'Sin tarifas disponibles', raw: rateBody };
+  if (!opciones.length) return { ok: false, error: 'Sin tarifas disponibles para esta ruta' };
 
   opciones.sort(function(a, b) { return (a.totalPrice || 999999) - (b.totalPrice || 999999); });
   var mejor = opciones[0];
