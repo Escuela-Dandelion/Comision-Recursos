@@ -216,7 +216,7 @@
   .v-dots-wrap { position:relative; display:inline-block; }
   .v-dots-btn { background:none; border:1px solid transparent; border-radius:6px; cursor:pointer; padding:4px 8px; font-size:18px; color:#6b7280; line-height:1; }
   .v-dots-btn:hover { background:#f3f4f6; border-color:#e5e7eb; }
-  .v-dots-menu { display:none; position:absolute; left:0; top:calc(100% + 4px); background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.1); z-index:50; min-width:180px; padding:4px 0; }
+  .v-dots-menu { display:none; position:fixed; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.1); z-index:500; min-width:180px; padding:4px 0; }
   .v-dots-menu.open { display:block; }
   .v-dots-item { display:flex; align-items:center; gap:8px; width:100%; padding:9px 14px; background:none; border:none; cursor:pointer; font-size:13px; font-family:inherit; color:#111827; text-align:left; transition:background .1s; white-space:nowrap; }
   .v-dots-item:hover { background:#f9fafb; }
@@ -1357,7 +1357,12 @@ function toggleVMenu(e, i) {
   var menu = document.getElementById('vmenu-' + i);
   var isOpen = menu.classList.contains('open');
   closeVMenus();
-  if (!isOpen) menu.classList.add('open');
+  if (!isOpen) {
+    var rect = e.currentTarget.getBoundingClientRect();
+    menu.style.top  = (rect.bottom + 4) + 'px';
+    menu.style.left = (rect.left) + 'px';
+    menu.classList.add('open');
+  }
 }
 function closeVMenus() { document.querySelectorAll('.v-dots-menu.open').forEach(function(m){ m.classList.remove('open'); }); }
 document.addEventListener('click', closeVMenus);

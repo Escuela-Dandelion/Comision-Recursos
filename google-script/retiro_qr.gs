@@ -4868,7 +4868,7 @@ function _setMedidas(dryRun) {
 // ── AUDIT LOG ─────────────────────────────────────────────────────────────────
 // ── ENVIA.COM ETIQUETAS ──────────────────────────────────────────────────────
 
-var _ENVIA_API = 'https://api-test.envia.com'; // cambiar a 'https://api.envia.com' en produccion
+var _ENVIA_API = 'https://api.envia.com';
 
 function _enviaHeaders() {
   return {
