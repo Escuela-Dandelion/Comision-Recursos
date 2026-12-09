@@ -5023,7 +5023,7 @@ function generarEtiquetaEnvia(body) {
     label:        d.label,
     trackingNumber: d.trackingNumber,
     carrier:      mejor.carrier,
-    carrierLabel: mejor.carrierLabel || mejor.carrier,
+    carrierLabel: mejor.carrierDescription || mejor.carrierLabel || mejor.carrier,
     totalPrice:   d.totalPrice || mejor.totalPrice
   };
 }
