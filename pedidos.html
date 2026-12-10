@@ -521,7 +521,9 @@
               <tbody id="det-tbody-productos"></tbody>
             </table>
           </div>
-          <button class="btn-save-prods" onclick="guardarProductos()">💾 Guardar productos</button>
+          <button id="btn-agregar-fila-prod" onclick="agregarFilaProducto()" style="width:100%;margin-top:8px;padding:8px;background:#f0fdf4;color:#2d5a27;border:1.5px dashed #86efac;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">+ Agregar fila</button>
+          <div id="d-prod-limit-msg" style="font-size:11px;color:#9ca3af;text-align:center;margin-top:4px;display:none;">Máximo 25 productos por pedido</div>
+          <button class="btn-save-prods" onclick="guardarProductos()" style="margin-top:8px;">💾 Guardar productos</button>
           <div id="d-prod-feedback" style="font-size:12px;margin-top:6px;display:none;text-align:center;font-weight:600;"></div>
         </div>
 
@@ -1912,6 +1914,8 @@ function recalcularTotalEdit() {
   document.getElementById('d-total').textContent = total > 0 ? formatPesosConDec(total) : '—';
 }
 
+var MAX_PROD_FILAS = 25;
+
 function renderProdEdit(productosStr) {
   var rows = parseProductos(productosStr);
   var tbody = document.getElementById('det-tbody-productos');
@@ -1924,6 +1928,35 @@ function renderProdEdit(productosStr) {
       '<input class="dp-sku" type="hidden" value="' + escHtml(r.sku||'') + '">' +
     '</tr>';
   }).join('');
+  if (typeof MAX_PROD_FILAS !== 'undefined' && rows.length >= MAX_PROD_FILAS) {
+    var btnAgregar = document.getElementById('btn-agregar-fila-prod');
+    if (btnAgregar) { btnAgregar.disabled = true; btnAgregar.style.opacity = '0.4'; }
+    var limitMsg = document.getElementById('d-prod-limit-msg');
+    if (limitMsg) limitMsg.style.display = 'block';
+  }
+}
+
+function agregarFilaProducto() {
+  var tbody = document.getElementById('det-tbody-productos');
+  if (tbody.querySelectorAll('tr').length >= MAX_PROD_FILAS) {
+    document.getElementById('d-prod-limit-msg').style.display = 'block';
+    return;
+  }
+  var tr = document.createElement('tr');
+  tr.innerHTML =
+    '<td style="min-width:160px"><input class="dp-nombre" type="text" list="tn-productos-list" placeholder="Buscar SKU…" oninput="onNombreInput(this)"><div class="sku-hint" style="font-size:10px;color:#9ca3af;margin-top:2px;display:none"></div></td>' +
+    '<td><select class="dp-unid" onchange="recalcularTotalEdit()"><option>Unidades</option><option>Kg</option><option>Cajas</option></select></td>' +
+    '<td><input class="dp-cant" type="text" inputmode="numeric" placeholder="Cant." oninput="recalcularTotalEdit()"></td>' +
+    '<td><input class="dp-precio" type="text" inputmode="decimal" placeholder="$" oninput="recalcularTotalEdit()" onblur="recalcularTotalEdit()"><div class="dp-subtotal-hint" style="font-size:10px;color:#9ca3af;margin-top:2px;display:none;"></div></td>' +
+    '<input class="dp-sku" type="hidden" value="">';
+  tbody.appendChild(tr);
+  tr.querySelector('.dp-nombre').focus();
+  var total = tbody.querySelectorAll('tr').length;
+  if (total >= MAX_PROD_FILAS) {
+    document.getElementById('btn-agregar-fila-prod').disabled = true;
+    document.getElementById('btn-agregar-fila-prod').style.opacity = '0.4';
+    document.getElementById('d-prod-limit-msg').style.display = 'block';
+  }
 }
 
 function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
@@ -1978,7 +2011,6 @@ var POOL_BASE = [
   { nombre:'Ines Robertson',    tel:'5493512112050' },
   { nombre:'Jose Carranza',     tel:'5493516529993' },
   { nombre:'Yuliana Longhi',    tel:'5493513645612' },
-  { nombre:'Maria Martini',     tel:'5493516865078' },
   { nombre:'Luli del Castillo', tel:'5493513003789' },
   { nombre:'Valeria Pierobon',  tel:'5493512389386' },
   { nombre:'Andrea Truppia',    tel:'5493515640578' }
@@ -2373,6 +2405,9 @@ function toggleEditProductos() {
   if (edit.style.display === 'none') {
     cargarProductosTN();
     renderProdEdit(pedidoActual.productos || '');
+    var btnAgregar = document.getElementById('btn-agregar-fila-prod');
+    if (btnAgregar) { btnAgregar.disabled = false; btnAgregar.style.opacity = ''; }
+    document.getElementById('d-prod-limit-msg').style.display = 'none';
     view.style.display = 'none';
     edit.style.display = 'block';
     btn.textContent = '✕ Cancelar';
