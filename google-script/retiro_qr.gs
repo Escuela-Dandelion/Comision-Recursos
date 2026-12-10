@@ -1,4 +1,4 @@
-// v2026-12-10a — colecta Envia.com: /ship/pickup/ con origin; col 18 colectaDate en Retiros
+// v2026-12-10b — apiUpdateStockUbicaciones: validar body TN y reintento si stock no coincide (fix stock=0)
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -4190,7 +4190,26 @@ function apiUpdateStockUbicaciones(email, productoId, varianteId, nombreVariante
   if (totalCambio) {
     var url  = 'https://api.tiendanube.com/v1/' + CONFIG.STORE_ID + '/products/' + productoId + '/variants/' + varianteId;
     var resp = UrlFetchApp.fetch(url, { method: 'put', headers: _tnHeaders(), payload: JSON.stringify({ stock: nuevoTotal, stock_management: true }), muteHttpExceptions: true });
-    if (resp.getResponseCode() !== 200) return { ok: false, error: 'Stock guardado localmente pero error al sincronizar TiendaNube.' };
+    var respCode = resp.getResponseCode();
+    if (respCode !== 200) return { ok: false, error: 'Error TiendaNube al sincronizar stock (' + respCode + ').' };
+    // Validar que TiendaNube efectivamente aplicó el nuevo stock
+    try {
+      var tnBody = JSON.parse(resp.getContentText());
+      var tnStock = tnBody.stock !== null && tnBody.stock !== undefined ? parseInt(tnBody.stock) : null;
+      Logger.log('[stock update] SKU=' + nombreVariante + ' nuevoTotal=' + nuevoTotal + ' tn_stock=' + tnStock);
+      if (tnStock !== nuevoTotal) {
+        // TN devolvió 200 pero el stock no coincide — puede ser cache de TN, reintento
+        Utilities.sleep(1500);
+        var resp2 = UrlFetchApp.fetch(url, { method: 'put', headers: _tnHeaders(), payload: JSON.stringify({ stock: nuevoTotal, stock_management: true }), muteHttpExceptions: true });
+        if (resp2.getResponseCode() !== 200) return { ok: false, error: 'Error TiendaNube en reintento (' + resp2.getResponseCode() + ').' };
+        var tnBody2 = JSON.parse(resp2.getContentText());
+        var tnStock2 = tnBody2.stock !== null && tnBody2.stock !== undefined ? parseInt(tnBody2.stock) : null;
+        Logger.log('[stock update reintento] SKU=' + nombreVariante + ' nuevoTotal=' + nuevoTotal + ' tn_stock=' + tnStock2);
+        if (tnStock2 !== nuevoTotal) return { ok: false, error: 'TiendaNube no aplicó el stock ' + nuevoTotal + ' (devolvió ' + tnStock2 + '). Intentá de nuevo en unos segundos.' };
+      }
+    } catch(eParse) {
+      Logger.log('[stock update] error parseando respuesta TN: ' + eParse);
+    }
   }
 
   _invalidarCacheProductos(email);
