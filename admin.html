@@ -1397,6 +1397,63 @@ function confirmarCancelEtiqueta(i) {
   .catch(function() { alert('Error de conexion'); });
 }
 
+var _colectaOrderIndex = null;
+
+function abrirModalColecta(i) {
+  _colectaOrderIndex = i;
+  var v = _ventasFiltradasActuales[i];
+  document.getElementById('col-info-nombre').textContent   = v.nombre || '';
+  document.getElementById('col-info-tracking').textContent = 'Tracking: ' + v.tracking;
+  var manana = new Date(); manana.setDate(manana.getDate() + 1);
+  document.getElementById('col-fecha').value = manana.toISOString().substring(0, 10);
+  document.getElementById('col-resultado').style.display = 'none';
+  document.getElementById('col-btn-solicitar').disabled   = false;
+  document.getElementById('col-btn-solicitar').textContent = 'Solicitar colecta';
+  document.getElementById('v-modal-colecta').classList.add('open');
+}
+
+function solicitarColecta() {
+  var i  = _colectaOrderIndex;
+  var v  = _ventasFiltradasActuales[i];
+  var fecha = document.getElementById('col-fecha').value;
+  if (!fecha) { alert('Elegí una fecha de retiro'); return; }
+  var btn = document.getElementById('col-btn-solicitar');
+  btn.disabled = true;
+  btn.textContent = 'Solicitando...';
+  fetch(GAS_URL, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'solicitarColectaEnvia', orderId: v.id, shipmentId: v.shipmentId, fecha: fecha })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    var res = document.getElementById('col-resultado');
+    res.style.display = 'block';
+    if (d.ok) {
+      res.style.background = '#f0fdf4';
+      res.style.color = '#166534';
+      res.style.padding = '10px 12px';
+      res.style.borderRadius = '8px';
+      res.innerHTML = '<strong>Colecta solicitada para el ' + fecha + '</strong>';
+      btn.textContent = 'Listo';
+      cargarVentas(true);
+    } else {
+      res.style.background = '#fef2f2';
+      res.style.color = '#dc2626';
+      res.style.padding = '10px 12px';
+      res.style.borderRadius = '8px';
+      res.innerHTML = d.error || 'Error al solicitar colecta';
+      btn.disabled = false;
+      btn.textContent = 'Solicitar colecta';
+    }
+  })
+  .catch(function() {
+    alert('Error de conexion');
+    btn.disabled = false;
+    btn.textContent = 'Solicitar colecta';
+  });
+}
+
 // ── VENTAS DOTS MENU ─────────────────────────────────────────
 var _vRowActual = null;
 
@@ -1990,6 +2047,9 @@ function renderVentas(rows) {
                 (v.tracking
                   ? '<button class="v-dots-item" onclick="closeVMenus();verEtiqueta(' + i + ')">🔗 Ver etiqueta</button>' +
                     '<button class="v-dots-item" onclick="closeVMenus();rastrearEnvio(' + i + ')">📍 Rastrear envio</button>' +
+                    (v.colectaDate
+                      ? '<button class="v-dots-item" disabled style="opacity:.5;cursor:default">🚚 Colecta: ' + v.colectaDate + '</button>'
+                      : '<button class="v-dots-item" onclick="closeVMenus();abrirModalColecta(' + i + ')">🚚 Solicitar colecta</button>') +
                     '<button class="v-dots-item" style="color:#dc2626" onclick="closeVMenus();confirmarCancelEtiqueta(' + i + ')">✕ Cancelar etiqueta</button>'
                   : '<button class="v-dots-item" onclick="closeVMenus();abrirModalEtiqueta(' + i + ')">📦 Generar etiqueta</button>')
               : '') +
@@ -2651,6 +2711,25 @@ function liqRender(d) {
     <div class="v-modal-btns" style="margin-top:14px">
       <button class="v-modal-cancel" onclick="cerrarVModal('etiqueta')">Cerrar</button>
       <button class="v-modal-confirm" id="et-btn-generar" onclick="generarEtiqueta()">Generar etiqueta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Solicitar Colecta Envia.com -->
+<div class="v-modal-overlay" id="v-modal-colecta" onclick="if(event.target===this)cerrarVModal('colecta')">
+  <div class="v-modal" style="max-width:360px">
+    <h3>🚚 Solicitar colecta</h3>
+    <div style="background:#f9fafb;border-radius:8px;padding:10px 12px;margin-bottom:14px">
+      <div style="font-weight:700;font-size:14px" id="col-info-nombre"></div>
+      <div style="font-size:12px;color:#6b7280" id="col-info-tracking"></div>
+    </div>
+    <label>Fecha de retiro</label>
+    <input id="col-fecha" type="date">
+    <div style="font-size:12px;color:#6b7280;margin-top:-8px;margin-bottom:12px">Envia.com pasara a retirar el paquete en la fecha elegida.</div>
+    <div id="col-resultado" style="display:none"></div>
+    <div class="v-modal-btns" style="margin-top:14px">
+      <button class="v-modal-cancel" onclick="cerrarVModal('colecta')">Cerrar</button>
+      <button class="v-modal-confirm" id="col-btn-solicitar" onclick="solicitarColecta()">Solicitar colecta</button>
     </div>
   </div>
 </div>

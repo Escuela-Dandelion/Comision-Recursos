@@ -1,4 +1,4 @@
-// v2026-12-04e — liquidacion: montoPagado en parciales cruzando ORD desde Caja
+// v2026-12-10a — colecta Envia.com: /ship/pickup/ con origin; col 18 colectaDate en Retiros
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -166,6 +166,14 @@ function doPost(e) {
     if (action === 'cancelarEtiquetaEnvia') {
       try {
         var resultado = cancelarEtiquetaEnvia(body);
+        return ContentService.createTextOutput(JSON.stringify(resultado)).setMimeType(ContentService.MimeType.JSON);
+      } catch(err) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    if (action === 'solicitarColectaEnvia') {
+      try {
+        var resultado = solicitarColectaEnvia(body);
         return ContentService.createTextOutput(JSON.stringify(resultado)).setMimeType(ContentService.MimeType.JSON);
       } catch(err) {
         return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
@@ -3313,6 +3321,7 @@ function getRetirosData(estadoFiltro, diasFiltro) {
       tracking:      String(row[14] || ''),
       labelUrl:      String(row[15] || ''),
       shipmentId:    String(row[16] || ''),
+      colectaDate:   String(row[17] || ''),
       trackUrl:      row[14] ? 'https://envia.com/rastreo?label=' + row[14] + '&cntry_code=ar' : '',
       proveedores:   Object.keys(proveedoresMap[String(row[1] || '')] || {}),
       phone:         phoneMapRet[String(row[3] || '').toLowerCase().trim()] || ''
@@ -5156,6 +5165,64 @@ function cancelarEtiquetaEnvia(body) {
     return { ok: true };
   }
   return { ok: false, error: result.error && result.error.message || 'Error al cancelar', raw: result };
+}
+
+function solicitarColectaEnvia(body) {
+  var orderId    = String(body.orderId || '');
+  var shipmentId = parseInt(body.shipmentId || '0');
+  var fecha      = String(body.fecha || '');
+  if (!shipmentId) return { ok: false, error: 'Falta shipmentId' };
+  if (!fecha)      return { ok: false, error: 'Falta fecha de colecta' };
+
+  var origen = _enviaOrigen();
+  var payload = {
+    shipments:   [shipmentId],
+    pickup_date: fecha,
+    origin:      origen
+  };
+  var resp = UrlFetchApp.fetch(_ENVIA_API + '/ship/pickup/', {
+    method: 'post', contentType: 'application/json',
+    headers: _enviaHeaders(), payload: JSON.stringify(payload), muteHttpExceptions: true
+  });
+  var result = JSON.parse(resp.getContentText());
+  Logger.log('[colecta] status: ' + resp.getResponseCode() + ' body: ' + resp.getContentText().substring(0, 400));
+
+  if (result.meta === 'error') {
+    return { ok: false, error: result.error && result.error.message || 'Error al solicitar colecta', raw: result };
+  }
+  _guardarColectaRetiro(orderId, fecha);
+  return { ok: true, fecha: fecha, data: result.data || result };
+}
+
+function _guardarColectaRetiro(orderId, fecha) {
+  try {
+    var ss    = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID);
+    var sheet = ss.getSheetByName('Retiros');
+    if (!sheet) return;
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === String(orderId)) {
+        sheet.getRange(i + 1, 18).setValue(fecha);
+        _invalidarCacheRetiros();
+        return;
+      }
+    }
+  } catch(e) { Logger.log('_guardarColectaRetiro error: ' + e); }
+}
+
+function testSolicitarColecta() {
+  Logger.log('Generando etiqueta de prueba...');
+  var gen = generarEtiquetaEnvia({ orderId: '2121147069', peso: 1.5, largo: 20, ancho: 15, alto: 15, contenido: 'Cremas de Cuerpo' });
+  if (!gen.ok) { Logger.log('ERROR generando etiqueta: ' + JSON.stringify(gen)); return; }
+  var shipmentId = parseInt(gen.shipmentId);
+  Logger.log('ShipmentId: ' + shipmentId + ' — Tracking: ' + gen.trackingNumber);
+
+  var manana = new Date();
+  manana.setDate(manana.getDate() + 1);
+  var fecha = Utilities.formatDate(manana, 'America/Argentina/Cordoba', 'yyyy-MM-dd');
+
+  var res = solicitarColectaEnvia({ orderId: '2121147069', shipmentId: String(shipmentId), fecha: fecha });
+  Logger.log('Resultado colecta: ' + JSON.stringify(res));
 }
 
 // ── FIN ENVIA.COM ────────────────────────────────────────────────────────────
