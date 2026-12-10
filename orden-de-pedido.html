@@ -157,6 +157,10 @@
       </tbody>
     </table>
     </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">
+      <button id="btn-agregar-fila" onclick="agregarFilaNuevoPedido()" style="padding:8px 16px;background:#f0fdf4;color:#2d5a27;border:1.5px dashed #86efac;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">+ Agregar fila</button>
+      <span id="limit-filas-msg" style="font-size:11px;color:#9ca3af;display:none;">Máximo 25 productos</span>
+    </div>
     <div style="display:flex; justify-content:flex-end; align-items:center; gap:12px; margin-top:10px; padding:4px 2px;">
       <span style="font-size:12px; font-weight:700; color:#3a7d44; text-transform:uppercase; letter-spacing:0.5px;">Total estimado</span>
       <input id="f-total" type="text" readonly placeholder="$0" style="width:160px; border:1px solid #c8e6c9; border-radius:8px; padding:10px 12px; font-size:16px; font-weight:800; color:#3a7d44; background:#f0fdf4; text-align:right; cursor:default;">
@@ -204,6 +208,26 @@
 <script>
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-SRI6_udFy4ktEoE4lABW8RbDNDZAQ8cfC6ZjGKonSI2BY6R_fQZMeVIAU5tEQlzGBQ/exec';
   const GAS_URL_RQ = 'https://script.google.com/macros/s/AKfycbz-SRI6_udFy4ktEoE4lABW8RbDNDZAQ8cfC6ZjGKonSI2BY6R_fQZMeVIAU5tEQlzGBQ/exec';
+
+  var MAX_FILAS_NUEVA_ORDEN = 25;
+
+  function agregarFilaNuevoPedido() {
+    var tbody = document.getElementById('tbody-productos');
+    if (tbody.querySelectorAll('tr').length >= MAX_FILAS_NUEVA_ORDEN) {
+      document.getElementById('limit-filas-msg').style.display = 'inline';
+      return;
+    }
+    var fila = tbody.querySelector('tr').cloneNode(true);
+    fila.querySelectorAll('input').forEach(function(inp) { inp.value = ''; });
+    fila.dataset.sku = '';
+    tbody.appendChild(fila);
+    fila.querySelector('.p-nombre').focus();
+    if (tbody.querySelectorAll('tr').length >= MAX_FILAS_NUEVA_ORDEN) {
+      document.getElementById('btn-agregar-fila').disabled = true;
+      document.getElementById('btn-agregar-fila').style.opacity = '0.4';
+      document.getElementById('limit-filas-msg').style.display = 'inline';
+    }
+  }
 
   var _proveedoresMap = {}; // nombre → tel
   var _skuMap   = {};       // nombre_upper|sku_upper → sku
