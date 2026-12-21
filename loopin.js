@@ -1,4 +1,4 @@
-// v2026-12-21 — Firebase centralizado loopin-hub; pins Figma-style + navegación
+// v2026-12-21b — panel se posiciona al lado del pin; Firebase centralizado loopin-hub
 (function () {
 
   /* ── CONFIG ── */
@@ -387,15 +387,39 @@
     el.addEventListener('click', e => {
       e.stopPropagation();
       if (pinDragMoved) return;
-      openPanel(id);
+      openPanel(id, el);
     });
 
     slide.style.position = slide.style.position || 'relative';
     slide.appendChild(el);
   }
 
+  /* Posicionar panel al lado del pin, ajustando para no salir de pantalla */
+  function positionPanelNearPin(anchorEl) {
+    const pinRect = anchorEl.getBoundingClientRect();
+    const panelW  = 340;
+    const panelH  = parseInt(panel.style.height) || 480;
+    const margin  = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // Preferir a la derecha del pin; si no entra, ir a la izquierda
+    let left = pinRect.right + margin;
+    if (left + panelW > vw - margin) left = pinRect.left - panelW - margin;
+    // Si tampoco entra a la izquierda, alinear al borde derecho de la pantalla
+    if (left < margin) left = vw - panelW - margin;
+
+    // Alinear verticalmente con el pin, clampeado al viewport
+    let top = pinRect.top - 16;
+    top = Math.max(margin, Math.min(vh - panelH - margin, top));
+
+    panel.style.left  = left + 'px';
+    panel.style.top   = top  + 'px';
+    panel.style.right = 'auto';
+  }
+
   /* Abrir panel para un pin */
-  function openPanel(pinId) {
+  function openPanel(pinId, anchorEl) {
     openPinId = pinId;
     const pin = pinsData[pinId]; if (!pin) return;
     document.getElementById('lpp-title').textContent = `Pin #${pin.num}`;
@@ -420,6 +444,7 @@
 
     loadThreads(pinId);
     panel.classList.add('open');
+    if (anchorEl) positionPanelNearPin(anchorEl);
   }
 
   function loadThreads(pinId) {
@@ -490,7 +515,10 @@
     });
     tempEl.remove();
     exitCommentMode();
-    openPanel(ref.id);
+    // El pin ya fue renderizado por onSnapshot; buscarlo por posición para anclar el panel
+    const pinEl = Array.from(SLIDES[slideIdx].querySelectorAll('.lp-pin'))
+      .find(el => Math.abs(parseFloat(el.style.left) - x) < 2 && Math.abs(parseFloat(el.style.top) - y) < 2);
+    openPanel(ref.id, pinEl || null);
   }
 
   function showToast(msg, color) {
