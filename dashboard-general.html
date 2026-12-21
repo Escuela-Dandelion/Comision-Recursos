@@ -322,9 +322,9 @@
       </div>
       <div class="filter-label">Ordenar por</div>
       <select class="filter-select" id="filtro-top" onchange="renderTopProductos()">
+        <option value="ingresos">% Share de ventas</option>
+        <option value="margen">Recursos totales</option>
         <option value="unidades">Unidades vendidas</option>
-        <option value="margen">Margen generado</option>
-        <option value="ingresos">Ingresos</option>
       </select>
     </div>
 
@@ -468,11 +468,11 @@
               <thead>
                 <tr>
                   <th>Producto</th>
+                  <th class="num">% Ventas</th>
                   <th class="num">Unidades</th>
                   <th class="num">Ingresos</th>
-                  <th class="num">Costo</th>
-                  <th class="num">Margen $</th>
-                  <th>Margen %</th>
+                  <th class="num">Recursos totales</th>
+                  <th>Rec. / $100 vendidos</th>
                 </tr>
               </thead>
               <tbody id="tbl-rent-body"></tbody>
@@ -1044,7 +1044,7 @@ function renderTopProductos(rows) {
   var maxVal  = top.length ? top[0][criterio] : 1;
   var totalCriterio = arr.reduce(function(s,x){ return s + x[criterio]; }, 0);
 
-  var subtitulos = { unidades:'por unidades', ingresos:'por ingresos', margen:'por margen' };
+  var subtitulos = { unidades:'por unidades vendidas', ingresos:'por % share de ventas', margen:'por recursos totales generados' };
   document.getElementById('top-title').innerHTML = 'Top 10 productos <span>' + subtitulos[criterio] + '</span>';
 
   var html = '';
@@ -1053,6 +1053,8 @@ function renderTopProductos(rows) {
     var val;
     if (criterio === 'unidades') {
       val = Math.round(p.unidades) + ' u. <span style="color:#aaa;font-weight:400;font-size:11px">(' + share + '%)</span>';
+    } else if (criterio === 'ingresos') {
+      val = '<span style="font-weight:800;color:#1a1a6e">' + share + '%</span> <span style="color:#aaa;font-weight:400;font-size:11px">(' + pesos(p.ingresos) + ')</span>';
     } else {
       val = pesos(p[criterio]) + ' <span style="color:#aaa;font-weight:400;font-size:11px">(' + share + '%)</span>';
     }
@@ -1317,32 +1319,34 @@ function renderTablaRentabilidad(rows) {
     map[k].costo      += (r.costo_linea||0);
     map[k].descuentos += Math.max(0, (r.total_linea||0) - (r.total_pagado_linea||r.total_linea||0));
   });
+  var totalIngresos = Object.values(map).reduce(function(s, p){ return s + p.ingresos; }, 0);
   var arr = Object.values(map).map(function(p){
     var margen = p.ingresos - p.costo - comision(p.ingresos);
     var pct    = p.ingresos > 0 ? margen/p.ingresos*100 : 0;
-    return Object.assign(p, { margen:margen, pct:pct });
+    var share  = totalIngresos > 0 ? p.ingresos/totalIngresos*100 : 0;
+    return Object.assign(p, { margen:margen, pct:pct, share:share });
   });
-  arr.sort(function(a,b){ return b.margen - a.margen; });
+  arr.sort(function(a,b){ return b.ingresos - a.ingresos; });
 
-  var maxMargen = arr.length && arr[0].margen > 0 ? arr[0].margen : 1;
+  var maxMargen = arr.reduce(function(mx, p){ return p.margen > mx ? p.margen : mx; }, 1);
 
   document.getElementById('tbl-subtitulo').textContent = arr.length + ' productos';
 
   var html = '';
   arr.forEach(function(p){
-    var barW  = Math.max(0, Math.round(p.margen/maxMargen*100));
+    var barW   = Math.max(0, Math.round(Math.max(0,p.margen)/maxMargen*100));
     var pctStr = p.pct.toFixed(1) + '%';
     var pctCls = p.pct < 0 ? 'margen-pct neg' : 'margen-pct';
     html += '<tr>' +
       '<td><span class="prod-name">' + esc(p.nombre) + '</span>' +
         (p.proveedor ? '<span class="marca-chip">' + esc(p.proveedor) + '</span>' : '') +
       '</td>' +
+      '<td class="num" style="font-weight:700;color:#1a1a6e">' + p.share.toFixed(1) + '%</td>' +
       '<td class="num">' + Math.round(p.unidades).toLocaleString('es-AR') + '</td>' +
       '<td class="num">' + pesos(p.ingresos) +
         (p.descuentos > 0.01 ? ' <span style="color:#e63946;font-size:10px;font-weight:600;background:#ffeef0;padding:1px 6px;border-radius:10px;white-space:nowrap">–'+pesos(p.descuentos)+'</span>' : '') +
       '</td>' +
-      '<td class="num">' + pesos(p.costo)    + '</td>' +
-      '<td class="num">' + pesos(p.margen)   + '</td>' +
+      '<td class="num">' + pesos(p.margen) + '</td>' +
       '<td>' +
         '<div class="margen-bar-wrap">' +
           '<div class="margen-bar" style="width:80px">' +
