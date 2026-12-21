@@ -67,3 +67,22 @@ function marcasDeProveedor(proveedor) {
 
 // Proveedores que NO deben aparecer en Dashboard Referentes (talleres, digitales, servicios)
 var PROVEEDORES_EXCLUIR_REFERENTES = ['Carlos Villegas'];
+
+// Verticales de producto — editar aquí para mover un proveedor de vertical
+var VERTICAL_MAP = {
+  'Caballo Negro':              'Yerba',
+  'Nazareno':                   'Yerba',
+  'BioSalud':                   'Frutos Secos',
+  'El Maiten':                  'Comestibles',
+  'La Yaya':                    'Comestibles',
+  'Yemari':                     'Comestibles',
+  'Oddis':                      'Comestibles',
+  'Paraisa':                    'Comestibles',
+  'Guardianes de la Colmena':   'Comestibles',
+  'Tienda Limón':               'Comestibles',
+  'Pajarito Amarillo':          'Comestibles',
+  'Groen':                      'Limpieza',
+  'Sol de Oro':                 'Otros',
+  'Carlos Villegas':            'Otros',
+};
+var VERTICAL_ORDER = ['Yerba', 'Frutos Secos', 'Comestibles', 'Cosmética', 'Limpieza', 'Otros'];

@@ -457,22 +457,29 @@
           </div>
         </div>
 
-        <!-- Tabla de rentabilidad -->
+        <!-- Portfolio de productos -->
         <div class="section-card" style="padding:0; overflow:hidden;">
-          <div style="padding:16px 20px; border-bottom:1px solid #eee; display:flex; align-items:center; justify-content:space-between;">
-            <div class="section-title" style="margin:0">Rentabilidad por producto</div>
-            <span style="font-size:11px;color:#aaa" id="tbl-subtitulo">todos los productos</span>
+          <div style="padding:14px 20px 10px; border-bottom:1px solid #eee;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div class="section-title" style="margin:0">Portfolio de productos</div>
+              <span style="font-size:11px;color:#aaa" id="tbl-subtitulo">todos los productos</span>
+            </div>
+            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:11px;">
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#059669;margin-right:4px"></span><strong style="color:#059669">Motor</strong> — vende bien y es eficiente</span>
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2563eb;margin-right:4px"></span><strong style="color:#2563eb">Oportunidad</strong> — eficiente pero bajo volumen</span>
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#d97706;margin-right:4px"></span><strong style="color:#d97706">Revisar precio</strong> — vende bien pero margen bajo</span>
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#dc2626;margin-right:4px"></span><strong style="color:#dc2626">A revisar</strong> — poco volumen y bajo margen</span>
+            </div>
           </div>
           <div class="tbl-wrap">
             <table class="tbl-rent">
               <thead>
                 <tr>
                   <th>Producto</th>
+                  <th>Estado</th>
                   <th class="num">% Ventas</th>
-                  <th class="num">Unidades</th>
                   <th class="num">Ingresos</th>
-                  <th class="num">Recursos totales</th>
-                  <th>Rec. / $100 vendidos</th>
+                  <th>Margen <span class="info-tip" data-tip="% que queda de cada $100 vendidos, después de pagar al proveedor. ROI = 1 / (1 − margen%). Ej: 35% de margen = ROI 1,54x.">ℹ</span></th>
                 </tr>
               </thead>
               <tbody id="tbl-rent-body"></tbody>
@@ -1308,57 +1315,92 @@ function renderGrados(rows) {
   });
 }
 
-// ── TABLA RENTABILIDAD ──
+// ── TABLA RENTABILIDAD (portfolio por vertical) ──
+function getVertical(proveedor) {
+  return (typeof VERTICAL_MAP !== 'undefined' && VERTICAL_MAP[proveedor]) || 'Otros';
+}
+
 function renderTablaRentabilidad(rows) {
   var map = {};
   rows.forEach(function(r){
     var k = r.producto;
-    if (!map[k]) map[k] = { nombre:k, proveedor: r.proveedor||'', unidades:0, ingresos:0, costo:0, descuentos:0 };
-    map[k].unidades   += (r.cantidad||0);
-    map[k].ingresos   += (r.total_pagado_linea||r.total_linea||0);
-    map[k].costo      += (r.costo_linea||0);
-    map[k].descuentos += Math.max(0, (r.total_linea||0) - (r.total_pagado_linea||r.total_linea||0));
+    if (!map[k]) map[k] = { nombre:k, proveedor: r.proveedor||'', unidades:0, ingresos:0, costo:0 };
+    map[k].unidades += (r.cantidad||0);
+    map[k].ingresos += (r.total_pagado_linea||r.total_linea||0);
+    map[k].costo    += (r.costo_linea||0);
   });
+
   var totalIngresos = Object.values(map).reduce(function(s, p){ return s + p.ingresos; }, 0);
   var arr = Object.values(map).map(function(p){
     var margen = p.ingresos - p.costo - comision(p.ingresos);
     var pct    = p.ingresos > 0 ? margen/p.ingresos*100 : 0;
     var share  = totalIngresos > 0 ? p.ingresos/totalIngresos*100 : 0;
-    return Object.assign(p, { margen:margen, pct:pct, share:share });
+    return Object.assign(p, { margen:margen, pct:pct, share:share, vertical:getVertical(p.proveedor) });
   });
   arr.sort(function(a,b){ return b.ingresos - a.ingresos; });
 
-  var maxMargen = arr.reduce(function(mx, p){ return p.margen > mx ? p.margen : mx; }, 1);
+  // Umbral de volumen: mediana de ingresos por producto
+  var sorted = arr.slice().sort(function(a,b){ return a.ingresos - b.ingresos; });
+  var medianIng = sorted.length ? sorted[Math.floor(sorted.length / 2)].ingresos : 0;
+  var EFF_OK = 25; // % (promedio global de la tienda)
 
   document.getElementById('tbl-subtitulo').textContent = arr.length + ' productos';
 
-  var html = '';
+  // Agrupar por vertical en el orden definido
+  var vGroups = {};
   arr.forEach(function(p){
-    var barW   = Math.max(0, Math.round(Math.max(0,p.margen)/maxMargen*100));
-    var pctStr = p.pct.toFixed(1) + '%';
-    var pctCls = p.pct < 0 ? 'margen-pct neg' : 'margen-pct';
-    html += '<tr>' +
-      '<td><span class="prod-name">' + esc(p.nombre) + '</span>' +
-        (p.proveedor ? '<span class="marca-chip">' + esc(p.proveedor) + '</span>' : '') +
-      '</td>' +
-      '<td class="num" style="font-weight:700;color:#1a1a6e">' + p.share.toFixed(1) + '%</td>' +
-      '<td class="num">' + Math.round(p.unidades).toLocaleString('es-AR') + '</td>' +
-      '<td class="num">' + pesos(p.ingresos) +
-        (p.descuentos > 0.01 ? ' <span style="color:#e63946;font-size:10px;font-weight:600;background:#ffeef0;padding:1px 6px;border-radius:10px;white-space:nowrap">–'+pesos(p.descuentos)+'</span>' : '') +
-      '</td>' +
-      '<td class="num">' + pesos(p.margen) + '</td>' +
-      '<td>' +
-        '<div class="margen-bar-wrap">' +
-          '<div class="margen-bar" style="width:80px">' +
-            '<div class="margen-bar-fill" style="width:' + barW + '%"></div>' +
-          '</div>' +
-          '<span class="' + pctCls + '">' + pctStr + '</span>' +
-        '</div>' +
+    if (!vGroups[p.vertical]) vGroups[p.vertical] = [];
+    vGroups[p.vertical].push(p);
+  });
+  var vOrder = (typeof VERTICAL_ORDER !== 'undefined' ? VERTICAL_ORDER : []).concat(
+    Object.keys(vGroups).filter(function(v){ return (typeof VERTICAL_ORDER === 'undefined' || VERTICAL_ORDER.indexOf(v) === -1); })
+  );
+
+  var html = '';
+  vOrder.forEach(function(vertical) {
+    var prods = vGroups[vertical];
+    if (!prods || !prods.length) return;
+
+    var vIng  = prods.reduce(function(s,p){ return s + p.ingresos; }, 0);
+    var vShare = totalIngresos > 0 ? (vIng/totalIngresos*100).toFixed(1) : '0';
+    var vMargen = prods.reduce(function(s,p){ return s + p.margen; }, 0);
+    var vPct = vIng > 0 ? (vMargen/vIng*100).toFixed(1) : '0';
+
+    html += '<tr style="background:#f4f6f9;">' +
+      '<td colspan="5" style="padding:9px 14px;font-size:11px;font-weight:700;color:#1a1a6e;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid #e0e0f0;">' +
+        vertical +
+        ' <span style="font-weight:400;color:#888;text-transform:none;letter-spacing:0">— ' + pesos(vIng) + ' · ' + vShare + '% del total · margen ' + vPct + '%</span>' +
       '</td>' +
     '</tr>';
+
+    prods.forEach(function(p){
+      var highVol = p.ingresos >= medianIng;
+      var highEff = p.pct >= EFF_OK;
+      var estado;
+      if      ( highVol &&  highEff) estado = { label:'Motor',         c:'#059669', bg:'#d1fae5' };
+      else if (!highVol &&  highEff) estado = { label:'Oportunidad',   c:'#2563eb', bg:'#dbeafe' };
+      else if ( highVol && !highEff) estado = { label:'Revisar precio', c:'#d97706', bg:'#fef3c7' };
+      else                           estado = { label:'A revisar',      c:'#dc2626', bg:'#fee2e2' };
+
+      var barW   = Math.max(0, Math.min(100, Math.round(p.pct / 50 * 100)));
+      var pctStr = p.pct.toFixed(1) + '%';
+      var pctCls = p.pct < 0 ? 'margen-pct neg' : 'margen-pct';
+
+      html += '<tr>' +
+        '<td><span class="prod-name">' + esc(p.nombre) + '</span></td>' +
+        '<td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;background:' + estado.bg + ';color:' + estado.c + '">' + estado.label + '</span></td>' +
+        '<td class="num" style="font-weight:700;color:#1a1a6e">' + p.share.toFixed(1) + '%</td>' +
+        '<td class="num">' + pesos(p.ingresos) + '</td>' +
+        '<td><div class="margen-bar-wrap">' +
+          '<div class="margen-bar" style="width:70px"><div class="margen-bar-fill" style="width:' + barW + '%"></div></div>' +
+          '<span class="' + pctCls + '">' + pctStr + '</span>' +
+        '</div></td>' +
+      '</tr>';
+    });
   });
+
   document.getElementById('tbl-rent-body').innerHTML = html ||
-    '<tr><td colspan="6" style="text-align:center;color:#ccc;padding:30px">Sin datos para el período seleccionado</td></tr>';
+    '<tr><td colspan="5" style="text-align:center;color:#ccc;padding:30px">Sin datos para el período seleccionado</td></tr>';
 }
 
 // ── ACTIVOS ──────────────────────────────────────────────
