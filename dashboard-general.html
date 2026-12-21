@@ -437,11 +437,12 @@
               <div class="section-title" style="margin:0">Portfolio de productos</div>
               <span style="font-size:11px;color:#aaa" id="tbl-subtitulo">todos los productos</span>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <button class="estado-pill" id="pill-Motor"         onclick="toggleEstadoFiltro('Motor')"         data-c="#059669" data-bg="#d1fae5" title="vende bien y es eficiente">🟢 Motor</button>
               <button class="estado-pill" id="pill-Oportunidad"   onclick="toggleEstadoFiltro('Oportunidad')"   data-c="#2563eb" data-bg="#dbeafe" title="eficiente pero bajo volumen">🔵 Oportunidad</button>
               <button class="estado-pill" id="pill-Revisar precio" onclick="toggleEstadoFiltro('Revisar precio')" data-c="#d97706" data-bg="#fef3c7" title="vende bien pero margen bajo">🟡 Revisar precio</button>
               <button class="estado-pill" id="pill-A revisar"     onclick="toggleEstadoFiltro('A revisar')"     data-c="#dc2626" data-bg="#fee2e2" title="poco volumen y bajo margen">🔴 A revisar</button>
+              <select id="tbl-prov-filter" onchange="onTblProvFiltro()" style="margin-left:8px;font-size:12px;border:1.5px solid #e0e0e0;border-radius:20px;padding:4px 12px;color:#555;background:#fff;cursor:pointer;outline:none"><option value="">Todos los proveedores</option></select>
             </div>
           </div>
           <div class="tbl-wrap">
@@ -503,6 +504,7 @@ var currentHasta     = '';
 var currentProveedor = '';
 var currentProducto  = '';
 var currentEstado    = '';
+var currentTblProv   = '';
 var _lastFilteredRows = [];
 
 // ── Helpers ──
@@ -745,6 +747,7 @@ function initDashboard(d) {
   });
 
   poblarProductos('');
+  poblarTblProvSelect(ALL_ROWS);
 
   document.getElementById('contenido').style.display = 'block';
   render();
@@ -777,7 +780,9 @@ function verComo(val) {
     var o = document.createElement('option'); o.value=p; o.textContent=p; selProv.appendChild(o);
   });
   currentProveedor = '';
+  currentTblProv   = '';
   poblarProductos('');
+  poblarTblProvSelect(ALL_ROWS);
   render();
   updateJardinCard();
 }
@@ -1295,6 +1300,25 @@ function renderGrados(rows) {
 }
 
 // ── FILTRO ESTADO ──
+function onTblProvFiltro() {
+  currentTblProv = document.getElementById('tbl-prov-filter').value;
+  renderTablaRentabilidad(_lastFilteredRows);
+}
+
+function poblarTblProvSelect(rows) {
+  var provSet = {};
+  rows.forEach(function(r){ if (r.proveedor) provSet[r.proveedor] = true; });
+  var sel = document.getElementById('tbl-prov-filter');
+  var prev = sel.value;
+  sel.innerHTML = '<option value="">Todos los proveedores</option>';
+  Object.keys(provSet).sort().forEach(function(p){
+    var o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    if (p === prev) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
 function toggleEstadoFiltro(estado) {
   currentEstado = (currentEstado === estado) ? '' : estado;
   ['Motor','Oportunidad','Revisar precio','A revisar'].forEach(function(e) {
@@ -1321,6 +1345,7 @@ function getVertical(proveedor) {
 }
 
 function renderTablaRentabilidad(rows) {
+  if (currentTblProv) rows = rows.filter(function(r){ return r.proveedor === currentTblProv; });
   var map = {};
   rows.forEach(function(r){
     var k = r.producto;
