@@ -1138,24 +1138,30 @@ function renderProveedores(rows, modo) {
     options: {
       indexAxis: 'y',
       responsive: true,
-      layout: { padding: { right: 8 } },
+      layout: { padding: { right: 72 } },
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: function(ctx){
-          if (modo==='unidades') return ' ' + ctx.raw + ' u.  (' + shares[ctx.dataIndex] + '%)';
+          if (modo==='unidades') return ' ' + ctx.raw.toLocaleString('es-AR') + ' u.  (' + shares[ctx.dataIndex] + '%)';
           if (modo==='margen')   return ' ' + pesos(ctx.raw) + '  (margen ' + margenPcts[ctx.dataIndex] + '%)';
           return ' ' + pesos(ctx.raw) + '  (' + shares[ctx.dataIndex] + '%)';
         }}},
         datalabels: {
-          anchor: 'center', align: 'center', color: '#fff',
-          font: { size: 11, weight: '600' },
+          anchor: 'end', align: 'end', color: '#333',
+          font: { size: 11, weight: '700' },
+          padding: { left: 6 },
           formatter: function(value, ctx) {
+            if (value <= 0) return '';
+            if (modo === 'unidades') {
+              return value.toLocaleString('es-AR') + ' u.';
+            }
             if (modo === 'margen') {
               var pct = margenPcts[ctx.dataIndex];
-              return Math.abs(pct) > 2 ? pct + '%' : '';
+              return Math.abs(pct) > 1 ? pct + '%' : '';
             }
-            var pct = shares[ctx.dataIndex];
-            return pct > 4 ? pct + '%' : '';
+            // ingresos: mostrar $XXk
+            var k = value / 1000;
+            return '$ ' + (k >= 1000 ? (k/1000).toFixed(1) + 'M' : k >= 10 ? Math.round(k) + 'k' : k.toFixed(1) + 'k');
           }
         }
       },
