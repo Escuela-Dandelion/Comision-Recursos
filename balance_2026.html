@@ -49,6 +49,12 @@ var CLIENT_ID   = '308208183848-mcirv9g7cttetoa4eb1k6gt9p8chcr16.apps.googleuser
 function mostrarBalance() {
   document.getElementById('login-layer').style.display = 'none';
   document.getElementById('balance-content').style.display = '';
+  if (!window._loopinLoaded) {
+    window._loopinLoaded = true;
+    window.LOOPIN = { projectId: 'ddl-balance-2026', selector: 'section' };
+    var s = document.createElement('script'); s.src = 'loopin.js';
+    document.body.appendChild(s);
+  }
 }
 
 function showErr(msg) {
@@ -101,12 +107,5 @@ function onGoogleLogin(response) {
     });
 }
 </script>
-<script>
-window.LOOPIN = {
-  projectId: 'ddl-balance-2026',
-  selector:  'section',
-};
-</script>
-<script src="loopin.js"></script>
 </body>
 </html>
