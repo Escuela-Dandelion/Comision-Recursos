@@ -166,19 +166,25 @@
 
     /* Tabla de rentabilidad */
     .tbl-wrap { overflow-x:auto; }
-    table.tbl-rent { width:100%; border-collapse:collapse; font-size:13px; }
+    table.tbl-rent { width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+    table.tbl-rent col.col-prod   { width:auto; }
+    table.tbl-rent col.col-estado { width:116px; }
+    table.tbl-rent col.col-pct    { width:76px; }
+    table.tbl-rent col.col-ing    { width:124px; }
+    table.tbl-rent col.col-mrg    { width:130px; }
     table.tbl-rent th {
-      padding:10px 14px; text-align:left; font-size:10px; text-transform:uppercase;
-      color:#bbb; border-bottom:2px solid #eee; font-weight:600; white-space:nowrap;
+      padding:7px 10px; text-align:left; font-size:9px; text-transform:uppercase;
+      color:#bbb; border-bottom:2px solid #eee; font-weight:600; white-space:nowrap; overflow:hidden;
     }
     table.tbl-rent th.num { text-align:right; }
-    table.tbl-rent td { padding:10px 14px; border-bottom:1px solid #f0f0f0; vertical-align:middle; }
+    table.tbl-rent td { padding:6px 10px; border-bottom:1px solid #f0f0f0; vertical-align:middle; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    table.tbl-rent td:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     table.tbl-rent td.num { text-align:right; font-variant-numeric:tabular-nums; }
     table.tbl-rent tr:last-child td { border-bottom:none; }
     table.tbl-rent tr:hover td { background:#fafafa; }
-    .prod-name { font-weight:500; color:#1a1a1a; }
+    .prod-name { font-weight:500; color:#1a1a1a; font-size:12px; }
     .marca-chip { background:#f0f2ff; color:#1a1a6e; border-radius:8px; padding:2px 7px; font-size:10px; margin-left:6px; }
-    .margen-bar-wrap { display:flex; align-items:center; gap:8px; }
+    .margen-bar-wrap { display:flex; align-items:center; gap:6px; }
     .margen-bar { height:6px; border-radius:3px; background:#e0f7ea; flex-shrink:0; }
     .margen-bar-fill { height:100%; border-radius:3px; background:#2e7d32; }
     .margen-pct { font-size:11px; color:#2e7d32; font-weight:600; white-space:nowrap; }
@@ -434,6 +440,9 @@
           </div>
           <div class="tbl-wrap">
             <table class="tbl-rent">
+              <colgroup>
+                <col class="col-prod"><col class="col-estado"><col class="col-pct"><col class="col-ing"><col class="col-mrg">
+              </colgroup>
               <thead>
                 <tr>
                   <th>Producto</th>
@@ -1353,7 +1362,7 @@ function renderTablaRentabilidad(rows) {
         '<td><span class="prod-name">' + esc(p.nombre) + '</span></td>' +
         '<td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;background:' + estado.bg + ';color:' + estado.c + '">' + estado.label + '</span></td>' +
         '<td class="num" style="font-weight:700;color:#1a1a6e">' + p.share.toFixed(1) + '%</td>' +
-        '<td class="num">' + pesos(p.ingresos) + '</td>' +
+        '<td class="num">$ ' + Math.round(p.ingresos).toLocaleString('es-AR') + '</td>' +
         '<td><div class="margen-bar-wrap">' +
           '<div class="margen-bar" style="width:70px"><div class="margen-bar-fill" style="width:' + barW + '%"></div></div>' +
           '<span class="' + pctCls + '">' + pctStr + '</span>' +
