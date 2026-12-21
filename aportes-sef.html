@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aportes a grados vía SEF — Diente de León</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌼</text></svg>">
+<style>
+  :root {
+    --green:       #2e7d32;
+    --green-dark:  #1b5e20;
+    --green-light: #e8f5e9;
+    --green-mid:   #c8e6c9;
+    --text:        #1a1a2e;
+    --muted:       #6b7280;
+    --border:      #e0e0e0;
+    --bg:          #f4f6f9;
+    --card:        #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; font-size: 14px; color: var(--text); background: var(--bg); min-height: 100vh; }
+
+  .topbar {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 10px 28px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left  { display: flex; align-items: center; gap: 12px; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .topbar img   { height: 32px; }
+  .topbar-title { font-size: 15px; font-weight: 700; color: var(--green); }
+  .topbar-sub   { font-size: 11px; color: var(--muted); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--card);
+    text-decoration: none; color: var(--text); transition: background .15s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-outline { border-color: var(--green); color: var(--green); }
+  .btn-outline:hover { background: var(--green-light); }
+
+  .content { max-width: 860px; margin: 0 auto; padding: 28px 24px 80px; }
+
+  .callout {
+    background: var(--green-light); border-left: 4px solid var(--green);
+    border-radius: 8px; padding: 14px 18px; margin-bottom: 28px;
+    font-size: 13px; color: var(--green-dark); line-height: 1.6;
+  }
+  .callout strong { font-weight: 700; }
+
+  .kpi-row { display: flex; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+  .kpi-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 18px; flex: 1; min-width: 140px;
+    border-top: 3px solid var(--green);
+  }
+  .kpi-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 800; color: var(--green); }
+  .kpi-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    text-transform: uppercase; letter-spacing: .5px;
+    margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--green-mid);
+  }
+
+  .tbl-wrap { overflow-x: auto; }
+  table.aportes-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.aportes-tbl th {
+    background: var(--green-light); color: var(--green); font-weight: 700;
+    padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--green-mid);
+    white-space: nowrap;
+  }
+  table.aportes-tbl th.num { text-align: right; }
+  table.aportes-tbl td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.aportes-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  table.aportes-tbl tr:hover td { background: #fafafa; }
+  table.aportes-tbl tr.total-row td { background: var(--green-light); font-weight: 700; color: var(--green-dark); }
+
+  .badge-mes {
+    display: inline-block; background: var(--green-light); color: var(--green-dark);
+    border-radius: 20px; padding: 2px 10px; font-size: 12px; font-weight: 700;
+  }
+  .note { font-size: 11px; color: #9ca3af; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <img src="https://escuela-dandelion.github.io/Comision-Recursos/Logo_Diente_de_Leon.png" alt="Diente de León">
+    <div>
+      <div class="topbar-title">Aportes a grados vía SEF</div>
+      <div class="topbar-sub">Marzo — Julio 2026</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <a href="informe-aportes.html" class="btn btn-outline">Ver aportes directos →</a>
+  </div>
+</div>
+
+<div class="content">
+
+  <div class="callout">
+    <strong>¿Qué es este período?</strong> Entre marzo y julio de 2026, el 14% de cada compra se destinó a los grados a través del <strong>Sistema Económico Fraterno (SEF)</strong>. A partir de agosto de 2026, los aportes comenzaron a transferirse directamente a las cuentas de los referentes de cada grado, sin pasar por el SEF.
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Total aportado vía SEF</div>
+      <div class="kpi-value">$847.800</div>
+      <div class="kpi-sub">marzo a julio 2026</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Meses cubiertos</div>
+      <div class="kpi-value">5</div>
+      <div class="kpi-sub">primer ciclo de ventas digitales</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Mes de mayor aporte</div>
+      <div class="kpi-value">Junio</div>
+      <div class="kpi-sub">$286.800</div>
+    </div>
+  </div>
+
+  <div class="section-title">Detalle mensual</div>
+  <div class="tbl-wrap">
+    <table class="aportes-tbl">
+      <thead>
+        <tr>
+          <th>Mes</th>
+          <th class="num">Aporte vía SEF</th>
+          <th class="num">% del total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge-mes">Marzo 2026</span></td>
+          <td class="num">$2.700</td>
+          <td class="num">0,3%</td>
+        </tr>
+        <tr>
+          <td><span class="badge-mes">Abril 2026</span></td>
+          <td class="num">$243.900</td>
+          <td class="num">28,8%</td>
+        </tr>
+        <tr>
+          <td><span class="badge-mes">Mayo 2026</span></td>
+          <td class="num">$214.995</td>
+          <td class="num">25,4%</td>
+        </tr>
+        <tr>
+          <td><span class="badge-mes">Junio 2026</span></td>
+          <td class="num">$286.800</td>
+          <td class="num">33,8%</td>
+        </tr>
+        <tr>
+          <td><span class="badge-mes">Julio 2026</span></td>
+          <td class="num">$99.405</td>
+          <td class="num">11,7%</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td>Total</td>
+          <td class="num">$847.800</td>
+          <td class="num">100%</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <p class="note">Los montos corresponden al 14% del total de ventas de cada mes, distribuidos a los grados a través del SEF. No se dispone del desglose por grado para este período.</p>
+
+  <div style="margin-top:36px;padding-top:20px;border-top:1px solid var(--border)">
+    <div class="section-title">Continuación: aportes directos a grados</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">A partir de agosto de 2026, los aportes se transfieren directamente a la cuenta de cada referente de grado.</p>
+    <a href="informe-aportes.html" class="btn btn-outline">Ver informe de aportes directos →</a>
+  </div>
+
+</div>
+</body>
+</html>
