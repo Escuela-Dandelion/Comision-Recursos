@@ -317,15 +317,6 @@
 
       <hr class="sidebar-divider">
 
-      <div class="sidebar-section">
-        <div class="sidebar-label">Top productos</div>
-      </div>
-      <div class="filter-label">Ordenar por</div>
-      <select class="filter-select" id="filtro-top" onchange="renderTopProductos()">
-        <option value="ingresos">% Share de ventas</option>
-        <option value="margen">Recursos totales</option>
-        <option value="unidades">Unidades vendidas</option>
-      </select>
     </div>
 
     <!-- MAIN -->
@@ -400,24 +391,6 @@
           <canvas id="chart-proveedores" style="max-height:220px"></canvas>
         </div>
 
-        <!-- Top productos + Grados -->
-        <div class="grid-2">
-          <div class="section-card">
-            <div class="section-title" id="top-title">Top 10 productos <span>por unidades</span></div>
-            <div id="top-productos-list"></div>
-          </div>
-          <div class="section-card">
-            <div class="section-title">Recaudación por Grado <span>$ · % del total · click para aperturar</span></div>
-            <canvas id="chart-grados" style="cursor:pointer"></canvas>
-            <div id="grad-detalle" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #f0f0f0">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                <div id="grad-detalle-titulo" style="font-size:12px;font-weight:600;color:#555"></div>
-                <button onclick="cerrarDetalle()" style="font-size:11px;color:#aaa;background:none;border:none;cursor:pointer">✕ cerrar</button>
-              </div>
-              <canvas id="chart-grado-detalle" style="max-height:180px"></canvas>
-            </div>
-          </div>
-        </div>
 
         <!-- Activos y balance -->
         <div class="activos-card" id="activos-section">
