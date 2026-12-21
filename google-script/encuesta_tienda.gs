@@ -22,9 +22,9 @@ const LABELS = [
   '¿En qué situaciones usarías envío a domicilio?',
   '¿Cuánto pagarías por envío a domicilio?',
   '¿Qué harías si el envío fuera $8.000 con mínimo $45.000?',
-  '¿Qué cambiarías o mejorarías de la tienda?',
+  '¿Qué cambiarías de los productos o categorías de la tienda?',
   'Correo para piloto de envíos (opcional)',
-  '¿Qué tan fácil es comprar en la tienda? (1-10)',
+  '¿Qué tan fácil es el proceso de compra? (1-10)',
   '¿Qué cambiarías de la experiencia de compra?',
 ];
 
