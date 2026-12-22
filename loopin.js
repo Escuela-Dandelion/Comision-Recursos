@@ -1,4 +1,4 @@
-// v2026-12-22b — 💬 muestra resueltos/total en barra
+// v2026-12-22c — 💬 pendientes (prominente) / total (gris)
 (function () {
 
   /* ── CONFIG ── */
@@ -390,10 +390,10 @@
 
   function updateCbtn() {
     const btn = document.getElementById('lp-cbtn'); if (!btn) return;
-    const all      = Object.values(pinsData).length;
-    const resolved = Object.values(pinsData).filter(p => p.resolved).length;
+    const all  = Object.values(pinsData).length;
+    const open = Object.values(pinsData).filter(p => !p.resolved).length;
     btn.innerHTML = all > 0
-      ? `&#128172; ${resolved}<span style="opacity:.4;font-size:10px"> / ${all}</span>`
+      ? `&#128172; ${open}<span style="opacity:.35;font-size:10px"> / ${all}</span>`
       : '&#128172;';
     const addBtn = document.getElementById('lp-add'); if (!addBtn) return;
     addBtn.innerHTML = commentMode ? '&#10005;' : '+';
