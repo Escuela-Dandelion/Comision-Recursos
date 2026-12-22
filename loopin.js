@@ -1,4 +1,4 @@
-// v2026-12-21c — vista lista/hilo; nav oculta para 1 página; pin al lado del panel
+// v2026-12-22 — + en barra; scroll al pin desde lista; 💬 solo lista
 (function () {
 
   /* ── CONFIG ── */
@@ -30,6 +30,7 @@
   let commentMode  = false;
   let currentUser  = null;
   let pinsData     = {};
+  let pinElements  = {};       // { [pinId]: domEl }
   let panelView    = 'list';   // 'list' | 'thread'
   let openPinId    = null;
   let db, auth;
@@ -196,7 +197,7 @@
       <div class="lp-sep"></div>
       <span id="lp-title"></span>
     ` : ''}
-    ${HAS_COMMENTS ? `${!SINGLE_PAGE ? '<div class="lp-sep"></div>' : ''}<button class="lp-btn" id="lp-cbtn">&#128172; +</button>` : ''}
+    ${HAS_COMMENTS ? `${!SINGLE_PAGE ? '<div class="lp-sep"></div>' : ''}<button class="lp-btn" id="lp-cbtn">&#128172;</button><button class="lp-btn" id="lp-add" title="Agregar comentario" style="font-size:17px;padding:2px 10px">+</button>` : ''}
   `;
   document.body.appendChild(bar);
 
@@ -389,16 +390,16 @@
 
   function updateCbtn() {
     const btn = document.getElementById('lp-cbtn'); if (!btn) return;
-    if (commentMode) { btn.innerHTML = '&#10005; Salir'; return; }
     const open = Object.values(pinsData).filter(p => !p.resolved).length;
-    btn.innerHTML = open > 0
-      ? `&#128172; ${open} <span style="opacity:.55;font-size:10px">+</span>`
-      : '&#128172; +';
+    btn.innerHTML = open > 0 ? `&#128172; ${open}` : '&#128172;';
+    const addBtn = document.getElementById('lp-add'); if (!addBtn) return;
+    addBtn.innerHTML = commentMode ? '&#10005;' : '+';
+    addBtn.style.fontSize = commentMode ? '15px' : '17px';
+    addBtn.classList.toggle('on', commentMode);
   }
 
   function exitCommentMode() {
     commentMode = false;
-    document.getElementById('lp-cbtn').classList.remove('on');
     document.body.classList.remove('comment-mode');
     updateCbtn();
   }
@@ -437,6 +438,7 @@
 
   /* ── Renderizar pins ── */
   function renderPins() {
+    pinElements = {};
     document.querySelectorAll('.lp-pin').forEach(el => el.remove());
     Object.entries(pinsData).forEach(([id, pin]) => {
       if (pin.slideIndex !== current) return;
@@ -466,6 +468,7 @@
 
     slide.style.position = slide.style.position || 'relative';
     slide.appendChild(el);
+    pinElements[id] = el;
     return el;
   }
 
@@ -510,7 +513,11 @@
           <div class="lpp-pin-preview" id="lpp-preview-${id}">...</div>
           <div class="lpp-pin-status">${pin.resolved ? '✓ Resuelto' : 'Abierto'}</div>
         </div>`;
-      item.onclick = () => openThreadPanel(id);
+      item.onclick = () => {
+        const pinEl = pinElements[id];
+        if (pinEl) pinEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => openThreadPanel(id, pinEl || null), pinEl ? 400 : 0);
+      };
       list.appendChild(item);
       // cargar preview del primer thread
       if (db) {
@@ -661,11 +668,21 @@
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('lp-rsend').click(); }
   });
 
-  /* Botón 💬 en barra → abre lista */
+  /* 💬 → abre/cierra lista de pins */
   document.getElementById('lp-cbtn').addEventListener('click', () => {
-    if (commentMode) { exitCommentMode(); panel.classList.remove('open'); return; }
-    if (panel.classList.contains('open')) { closePanel(); return; }
-    requireAuth(() => openListPanel());
+    if (panel.classList.contains('open') && panelView === 'list') { closePanel(); return; }
+    requireAuth(() => { exitCommentMode(); openListPanel(); });
+  });
+
+  /* + → entra/sale del modo comentario */
+  document.getElementById('lp-add').addEventListener('click', () => {
+    if (commentMode) { exitCommentMode(); return; }
+    requireAuth(() => {
+      commentMode = true;
+      document.body.classList.add('comment-mode');
+      panel.classList.remove('open');
+      updateCbtn();
+    });
   });
 
   /* Clic en slide para crear pin (solo en comment mode) */
