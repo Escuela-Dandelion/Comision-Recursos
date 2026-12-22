@@ -1,4 +1,4 @@
-// v2026-12-22 — + en barra; scroll al pin desde lista; 💬 solo lista
+// v2026-12-22b — 💬 muestra resueltos/total en barra
 (function () {
 
   /* ── CONFIG ── */
@@ -390,8 +390,11 @@
 
   function updateCbtn() {
     const btn = document.getElementById('lp-cbtn'); if (!btn) return;
-    const open = Object.values(pinsData).filter(p => !p.resolved).length;
-    btn.innerHTML = open > 0 ? `&#128172; ${open}` : '&#128172;';
+    const all      = Object.values(pinsData).length;
+    const resolved = Object.values(pinsData).filter(p => p.resolved).length;
+    btn.innerHTML = all > 0
+      ? `&#128172; ${resolved}<span style="opacity:.4;font-size:10px"> / ${all}</span>`
+      : '&#128172;';
     const addBtn = document.getElementById('lp-add'); if (!addBtn) return;
     addBtn.innerHTML = commentMode ? '&#10005;' : '+';
     addBtn.style.fontSize = commentMode ? '15px' : '17px';
