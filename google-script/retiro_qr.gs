@@ -1,4 +1,4 @@
-// v2026-12-24c — adjuntarEtiqueta/eliminarEtiqueta: upload PDF manual a Drive + col 16 Retiros
+// v2026-12-24d — mail: link EnvioNube paso 1 Yuliana, 4 pasos, boton Imprimir etiqueta en menu
 
 function run() {
   testMailEnvioDomicilio();
@@ -2905,7 +2905,8 @@ function _enviarMailOrdenConEnvio(order, ccEmails, testTo) {
   }).join('');
   var total = items.reduce(function(s, p) { return s + (parseFloat(p.price) || 0) * (p.quantity || 1); }, 0);
 
-  var adminUrl = 'https://escuela-dandelion.github.io/Comision-Recursos/admin.html';
+  var envionubeUrl = 'https://tiendadientedeleon.mitiendanube.com/admin/apps/envionube/ar#/dashboard';
+  var adminUrl     = 'https://escuela-dandelion.github.io/Comision-Recursos/admin.html';
 
   var instructivo =
       '<div style="background:#f0f7e6;border-left:4px solid #3a7d44;border-radius:0 6px 6px 0;padding:14px 18px;margin-bottom:20px;">'
@@ -2915,22 +2916,30 @@ function _enviarMailOrdenConEnvio(order, ccEmails, testTo) {
     + '  <td style="padding:6px 10px 6px 0;width:28px;font-size:17px;">1.</td>'
     + '  <td style="padding:6px 0;">'
     + '    <strong>Yuliana</strong> <span style="color:#888;font-size:12px;">Emisora de Etiqueta</span><br>'
-    + '    Emitir la etiqueta de envio desde el panel de Ventas<br>'
-    + '    <a href="' + adminUrl + '" style="color:#3a7d44;font-size:13px;">Ir al panel de Ventas &rarr;</a>'
+    + '    Generar la etiqueta en EnvioNube y descargar el PDF<br>'
+    + '    <a href="' + envionubeUrl + '" style="color:#3a7d44;font-size:13px;">Ir a EnvioNube &rarr;</a>'
     + '  </td>'
     + '</tr>'
     + '<tr style="vertical-align:top;">'
     + '  <td style="padding:6px 10px 6px 0;font-size:17px;">2.</td>'
     + '  <td style="padding:6px 0;">'
-    + '    <strong>Eugenia</strong> <span style="color:#888;font-size:12px;">Despachante</span><br>'
-    + '    Armar el paquete con los productos del pedido'
+    + '    <strong>Yuliana</strong> <span style="color:#888;font-size:12px;">Emisora de Etiqueta</span><br>'
+    + '    Adjuntar el PDF en el panel de Ventas (Orden #' + num + ') &rarr; menu &#8943; &rarr; Adjuntar etiqueta<br>'
+    + '    <a href="' + adminUrl + '" style="color:#3a7d44;font-size:13px;">Ir al panel de Ventas &rarr;</a>'
     + '  </td>'
     + '</tr>'
     + '<tr style="vertical-align:top;">'
     + '  <td style="padding:6px 10px 6px 0;font-size:17px;">3.</td>'
     + '  <td style="padding:6px 0;">'
     + '    <strong>Eugenia</strong> <span style="color:#888;font-size:12px;">Despachante</span><br>'
-    + '    Despachar por Correo'
+    + '    Imprimir la etiqueta desde Ventas (Orden #' + num + ') &rarr; menu &#8943; &rarr; Imprimir etiqueta'
+    + '  </td>'
+    + '</tr>'
+    + '<tr style="vertical-align:top;">'
+    + '  <td style="padding:6px 10px 6px 0;font-size:17px;">4.</td>'
+    + '  <td style="padding:6px 0;">'
+    + '    <strong>Eugenia</strong> <span style="color:#888;font-size:12px;">Despachante</span><br>'
+    + '    Armar el paquete y despacharlo por Correo'
     + '  </td>'
     + '</tr>'
     + '</table>'
@@ -2962,7 +2971,7 @@ function _enviarMailOrdenConEnvio(order, ccEmails, testTo) {
   var opts = { htmlBody: html, name: 'Tienda Diente de Leon', from: 'tiendavirtual.dientedeleon@gmail.com' };
   if (allCc.length) opts.cc = allCc.join(',');
   GmailApp.sendEmail(to, 'Envio a domicilio — Orden #' + num,
-    'Orden #' + num + ' de ' + cliente + '. 1) Yuliana: emitir etiqueta en ' + adminUrl + '  2) Eugenia: armar paquete  3) Eugenia: despachar por Correo.', opts);
+    'Orden #' + num + ' de ' + cliente + '. 1) Yuliana: generar etiqueta en EnvioNube ' + envionubeUrl + '  2) Yuliana: adjuntar PDF en panel Ventas  3) Eugenia: imprimir etiqueta y despachar por Correo.', opts);
 }
 
 function testMailEnvioDomicilio() {

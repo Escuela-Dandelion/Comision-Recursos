@@ -2105,7 +2105,7 @@ function renderVentas(rows) {
                       : '<button class="v-dots-item" onclick="closeVMenus();abrirModalColecta(' + i + ')">🚚 Solicitar colecta</button>') +
                     '<button class="v-dots-item" style="color:#dc2626" onclick="closeVMenus();confirmarCancelEtiqueta(' + i + ')">✕ Cancelar etiqueta</button>'
                   : (v.labelUrl
-                      ? '<button class="v-dots-item" onclick="closeVMenus();verEtiqueta(' + i + ')">📄 Ver etiqueta</button>' +
+                      ? '<button class="v-dots-item" onclick="closeVMenus();verEtiqueta(' + i + ')">🖨️ Imprimir etiqueta</button>' +
                         '<button class="v-dots-item" style="color:#dc2626" onclick="closeVMenus();confirmarEliminarEtiqueta(' + i + ')">✕ Eliminar etiqueta</button>'
                       : '<button class="v-dots-item" onclick="closeVMenus();iniciarAdjuntarEtiqueta(' + i + ')">📎 Adjuntar etiqueta</button>'))
               : '') +
