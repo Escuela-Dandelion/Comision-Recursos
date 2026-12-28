@@ -1,4 +1,4 @@
-// v2026-12-24d — mail: link EnvioNube paso 1 Yuliana, 4 pasos, boton Imprimir etiqueta en menu
+// v2026-12-24e — mail envio: orden productos-cliente-instructivo, link correcto a Ventas
 
 function run() {
   testMailEnvioDomicilio();
@@ -2945,6 +2945,8 @@ function _enviarMailOrdenConEnvio(order, ccEmails, testTo) {
     + '</table>'
     + '</div>';
 
+  var ventasUrl = 'https://escuela-dandelion.github.io/Comision-Recursos/admin.html?view=ventas';
+
   var html =
       '<div style="font-family:-apple-system,\'Segoe UI\',sans-serif;font-size:14px;color:#333;max-width:600px;">'
     + '<div style="text-align:center;padding:20px 0 16px;">'
@@ -2952,17 +2954,17 @@ function _enviarMailOrdenConEnvio(order, ccEmails, testTo) {
     + '</div>'
     + '<h2 style="color:#3a7d44;margin:0 0 4px;font-size:18px;">Nuevo pedido con envio a domicilio</h2>'
     + '<p style="color:#888;margin:0 0 20px;font-size:13px;">Orden #' + num + ' — ' + carrier + '</p>'
-    + instructivo
-    + '<table style="border-collapse:collapse;width:100%;margin-bottom:16px;background:#fafafa;border:1px solid #e5e5e5;border-radius:6px;">'
-    + '<tr><td style="padding:8px 14px;font-weight:600;width:110px;color:#555;">Cliente</td><td style="padding:8px 14px;">' + cliente + (emailCliente ? '<br><span style="color:#888;font-size:12px;">' + emailCliente + '</span>' : '') + '</td></tr>'
-    + '<tr style="border-top:1px solid #eee;"><td style="padding:8px 14px;font-weight:600;color:#555;">Direccion</td><td style="padding:8px 14px;">' + linea1 + (linea2 ? '<br><span style="color:#666;">' + linea2 + '</span>' : '') + '</td></tr>'
-    + '<tr style="border-top:1px solid #eee;"><td style="padding:8px 14px;font-weight:600;color:#555;">Correo</td><td style="padding:8px 14px;">' + carrier + '</td></tr>'
-    + '</table>'
-    + '<table style="border-collapse:collapse;width:100%;border:1px solid #e5e5e5;border-radius:6px;">'
+    + '<table style="border-collapse:collapse;width:100%;margin-bottom:16px;border:1px solid #e5e5e5;border-radius:6px;">'
     + '<tr style="background:#3a7d44;"><th style="padding:8px 12px;text-align:left;color:#fff;font-weight:600;">Producto</th><th style="padding:8px 12px;color:#fff;font-weight:600;">Cant.</th><th style="padding:8px 12px;text-align:right;color:#fff;font-weight:600;">Precio</th></tr>'
     + filasProd
     + '<tr style="border-top:2px solid #e5e5e5;"><td colspan="2" style="padding:8px 12px;font-weight:700;text-align:right;">Total</td><td style="padding:8px 12px;font-weight:700;text-align:right;">$' + total.toLocaleString('es-AR') + '</td></tr>'
     + '</table>'
+    + '<table style="border-collapse:collapse;width:100%;margin-bottom:20px;background:#fafafa;border:1px solid #e5e5e5;border-radius:6px;">'
+    + '<tr><td style="padding:8px 14px;font-weight:600;width:110px;color:#555;">Cliente</td><td style="padding:8px 14px;">' + cliente + (emailCliente ? '<br><span style="color:#888;font-size:12px;">' + emailCliente + '</span>' : '') + '</td></tr>'
+    + '<tr style="border-top:1px solid #eee;"><td style="padding:8px 14px;font-weight:600;color:#555;">Direccion</td><td style="padding:8px 14px;">' + linea1 + (linea2 ? '<br><span style="color:#666;">' + linea2 + '</span>' : '') + '</td></tr>'
+    + '<tr style="border-top:1px solid #eee;"><td style="padding:8px 14px;font-weight:600;color:#555;">Correo</td><td style="padding:8px 14px;">' + carrier + '</td></tr>'
+    + '</table>'
+    + instructivo.replace(adminUrl, ventasUrl)
     + '<p style="color:#bbb;font-size:11px;margin-top:16px;text-align:center;">Tienda Diente de Leon</p>'
     + '</div>';
 
