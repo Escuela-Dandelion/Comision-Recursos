@@ -1,4 +1,9 @@
-// v2026-12-10b — apiUpdateStockUbicaciones: validar body TN y reintento si stock no coincide (fix stock=0)
+// v2026-12-24c — adjuntarEtiqueta/eliminarEtiqueta: upload PDF manual a Drive + col 16 Retiros
+
+function run() {
+  testMailEnvioDomicilio();
+}
+
 // Script Properties requeridas (Proyecto 1 — retiro_qr + checkStock):
 //   TN_API_TOKEN     → token de TiendaNube
 //   TN_CLIENT_ID     → App ID de la app en partners.tiendanube.com
@@ -60,7 +65,6 @@ var CONFIG = {
 
   STAFF_NAMES: [
     'Yuliana.Longhi',
-    'Maria.Martini',
     'Amanda.Benedi',
     'Ines.Robertson',
     'Delfina.Salvetti',
@@ -175,6 +179,20 @@ function doPost(e) {
       try {
         var resultado = solicitarColectaEnvia(body);
         return ContentService.createTextOutput(JSON.stringify(resultado)).setMimeType(ContentService.MimeType.JSON);
+      } catch(err) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    if (action === 'adjuntarEtiqueta') {
+      try {
+        return ContentService.createTextOutput(JSON.stringify(adjuntarEtiqueta(body))).setMimeType(ContentService.MimeType.JSON);
+      } catch(err) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    if (action === 'eliminarEtiqueta') {
+      try {
+        return ContentService.createTextOutput(JSON.stringify(eliminarEtiqueta(body))).setMimeType(ContentService.MimeType.JSON);
       } catch(err) {
         return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
       }
@@ -2632,6 +2650,7 @@ function registrarWebhook() {
 var AUDITLOG_SHEET_ID    = '1rmhUy8dMrV48aCe4BJoayCavSlPtj36oW909m_FWGsY';
 var PRECIO_SNAPSHOT_TAB  = 'PrecioSnapshot';
 var PRECIO_ALERT_EMAIL   = 'robertson.ine@gmail.com';
+var DESPACHANTE_EMAILS   = ['eugeniagem@gmail.com', 'longhi.yuliana@gmail.com'];
 
 function _getPrecioSnapshot() {
   var ss = SpreadsheetApp.openById(AUDITLOG_SHEET_ID);
@@ -2815,6 +2834,7 @@ function _normalizarEnvio(order) {
   var texto = ((order.shipping_option || '') + ' ' + (order.shipping_carrier_name || '')).toLowerCase();
   if (texto.indexOf('primaria')   !== -1) return 'Retira por Primaria';
   if (texto.indexOf('secundaria') !== -1 || texto.indexOf('secu') !== -1) return 'Retira por Secundaria';
+  if (texto.indexOf('vacacion')   !== -1) return 'Retira por Centro Vacaciones';
   return order.shipping_option || order.shipping_carrier_name || '';
 }
 
@@ -2825,7 +2845,7 @@ function _esEnvioADomicilio(order) {
   var option  = (order.shipping_option || '').toLowerCase();
   var texto   = carrier + ' ' + option;
   Logger.log('[envio] orden #' + order.number + ' carrier="' + carrier + '" option="' + option + '" min_days=' + order.shipping_min_days);
-  if (texto.indexOf('retiro') !== -1 || texto.indexOf('pickup') !== -1 || texto.indexOf('dandelion') !== -1 || texto.indexOf('escuela') !== -1) return false;
+  if (texto.indexOf('retiro') !== -1 || texto.indexOf('pickup') !== -1 || texto.indexOf('dandelion') !== -1 || texto.indexOf('escuela') !== -1 || texto.indexOf('vacacion') !== -1) return false;
   return (order.shipping_min_days || 0) > 0;
 }
 
@@ -2868,41 +2888,106 @@ function procesarOrdenConEnvio(order) {
   }
 }
 
-function _enviarMailOrdenConEnvio(order, ccEmails) {
+function _enviarMailOrdenConEnvio(order, ccEmails, testTo) {
   var num     = order.number || order.id;
   var cliente = order.contact_name || order.customer && (order.customer.first_name + ' ' + order.customer.last_name) || 'Sin nombre';
-  var email   = order.contact_email || '';
+  var emailCliente = order.contact_email || '';
   var addr    = order.shipping_address || {};
   var linea1  = [addr.name, addr.address, addr.floor].filter(Boolean).join(' ');
   var linea2  = [addr.city, addr.province, addr.zipcode].filter(Boolean).join(', ');
   var carrier = order.shipping_carrier_name || 'Correo';
   var items   = order.products || [];
   var filasProd = items.map(function(p) {
-    return '<tr style="border-bottom:1px solid #f0f0f0;"><td style="padding:5px 10px;">' + (p.name || '') + '</td>'
-      + '<td style="padding:5px 10px;text-align:center;">' + (p.quantity || 1) + '</td>'
-      + '<td style="padding:5px 10px;text-align:right;">$' + Number(p.price || 0).toLocaleString('es-AR') + '</td></tr>';
+    return '<tr style="border-bottom:1px solid #eee;">'
+      + '<td style="padding:7px 12px;">' + (p.name || '') + '</td>'
+      + '<td style="padding:7px 12px;text-align:center;">' + (p.quantity || 1) + '</td>'
+      + '<td style="padding:7px 12px;text-align:right;">$' + Number(p.price || 0).toLocaleString('es-AR') + '</td></tr>';
   }).join('');
   var total = items.reduce(function(s, p) { return s + (parseFloat(p.price) || 0) * (p.quantity || 1); }, 0);
 
-  var html = '<div style="font-family:-apple-system,\'Segoe UI\',sans-serif;font-size:14px;color:#333;max-width:600px;">'
-    + '<h2 style="color:#2c3e50;margin:0 0 4px;">Pedido con envio a domicilio</h2>'
-    + '<p style="color:#888;margin:0 0 16px;font-size:13px;">Orden #' + num + ' — ' + carrier + '</p>'
-    + '<table style="border-collapse:collapse;width:100%;margin-bottom:16px;background:#f9f9f9;border:1px solid #e8e8e8;">'
-    + '<tr><td style="padding:6px 12px;font-weight:600;width:120px;">Cliente</td><td style="padding:6px 12px;">' + cliente + (email ? ' &lt;' + email + '&gt;' : '') + '</td></tr>'
-    + '<tr><td style="padding:6px 12px;font-weight:600;">Direccion</td><td style="padding:6px 12px;">' + linea1 + (linea2 ? '<br>' + linea2 : '') + '</td></tr>'
-    + '<tr><td style="padding:6px 12px;font-weight:600;">Correo</td><td style="padding:6px 12px;">' + carrier + '</td></tr>'
-    + '</table>'
-    + '<table style="border-collapse:collapse;width:100%;border:1px solid #e8e8e8;">'
-    + '<tr style="background:#f7f7f7;"><th style="padding:6px 10px;text-align:left;">Producto</th><th style="padding:6px 10px;">Cant.</th><th style="padding:6px 10px;text-align:right;">Precio</th></tr>'
-    + filasProd
-    + '<tr><td colspan="2" style="padding:6px 10px;font-weight:600;text-align:right;">Total</td><td style="padding:6px 10px;font-weight:600;text-align:right;">$' + total.toLocaleString('es-AR') + '</td></tr>'
-    + '</table>'
-    + '<p style="color:#bbb;font-size:11px;margin-top:12px;">Tienda Diente de Leon</p></div>';
+  var adminUrl = 'https://escuela-dandelion.github.io/Comision-Recursos/admin.html';
 
-  var opts = { htmlBody: html, name: 'Tienda Diente de Leon' };
-  if (ccEmails.length) opts.cc = ccEmails.join(',');
-  GmailApp.sendEmail(PRECIO_ALERT_EMAIL, 'Envio a domicilio — Orden #' + num,
-    'Orden #' + num + ' de ' + cliente + ' requiere despacho por ' + carrier + '. Ver HTML para detalles.', opts);
+  var instructivo =
+      '<div style="background:#f0f7e6;border-left:4px solid #3a7d44;border-radius:0 6px 6px 0;padding:14px 18px;margin-bottom:20px;">'
+    + '<p style="margin:0 0 10px;font-weight:700;color:#3a7d44;font-size:15px;">Pasos a seguir</p>'
+    + '<table style="border-collapse:collapse;width:100%;">'
+    + '<tr style="vertical-align:top;">'
+    + '  <td style="padding:6px 10px 6px 0;width:28px;font-size:17px;">1.</td>'
+    + '  <td style="padding:6px 0;">'
+    + '    <strong>Yuliana</strong> <span style="color:#888;font-size:12px;">Emisora de Etiqueta</span><br>'
+    + '    Emitir la etiqueta de envio desde el panel de Ventas<br>'
+    + '    <a href="' + adminUrl + '" style="color:#3a7d44;font-size:13px;">Ir al panel de Ventas &rarr;</a>'
+    + '  </td>'
+    + '</tr>'
+    + '<tr style="vertical-align:top;">'
+    + '  <td style="padding:6px 10px 6px 0;font-size:17px;">2.</td>'
+    + '  <td style="padding:6px 0;">'
+    + '    <strong>Eugenia</strong> <span style="color:#888;font-size:12px;">Despachante</span><br>'
+    + '    Armar el paquete con los productos del pedido'
+    + '  </td>'
+    + '</tr>'
+    + '<tr style="vertical-align:top;">'
+    + '  <td style="padding:6px 10px 6px 0;font-size:17px;">3.</td>'
+    + '  <td style="padding:6px 0;">'
+    + '    <strong>Eugenia</strong> <span style="color:#888;font-size:12px;">Despachante</span><br>'
+    + '    Despachar por Correo'
+    + '  </td>'
+    + '</tr>'
+    + '</table>'
+    + '</div>';
+
+  var html =
+      '<div style="font-family:-apple-system,\'Segoe UI\',sans-serif;font-size:14px;color:#333;max-width:600px;">'
+    + '<div style="text-align:center;padding:20px 0 16px;">'
+    + '  <img src="' + LOGO_B64 + '" style="max-width:180px;width:55%" alt="Tienda Diente de Leon">'
+    + '</div>'
+    + '<h2 style="color:#3a7d44;margin:0 0 4px;font-size:18px;">Nuevo pedido con envio a domicilio</h2>'
+    + '<p style="color:#888;margin:0 0 20px;font-size:13px;">Orden #' + num + ' — ' + carrier + '</p>'
+    + instructivo
+    + '<table style="border-collapse:collapse;width:100%;margin-bottom:16px;background:#fafafa;border:1px solid #e5e5e5;border-radius:6px;">'
+    + '<tr><td style="padding:8px 14px;font-weight:600;width:110px;color:#555;">Cliente</td><td style="padding:8px 14px;">' + cliente + (emailCliente ? '<br><span style="color:#888;font-size:12px;">' + emailCliente + '</span>' : '') + '</td></tr>'
+    + '<tr style="border-top:1px solid #eee;"><td style="padding:8px 14px;font-weight:600;color:#555;">Direccion</td><td style="padding:8px 14px;">' + linea1 + (linea2 ? '<br><span style="color:#666;">' + linea2 + '</span>' : '') + '</td></tr>'
+    + '<tr style="border-top:1px solid #eee;"><td style="padding:8px 14px;font-weight:600;color:#555;">Correo</td><td style="padding:8px 14px;">' + carrier + '</td></tr>'
+    + '</table>'
+    + '<table style="border-collapse:collapse;width:100%;border:1px solid #e5e5e5;border-radius:6px;">'
+    + '<tr style="background:#3a7d44;"><th style="padding:8px 12px;text-align:left;color:#fff;font-weight:600;">Producto</th><th style="padding:8px 12px;color:#fff;font-weight:600;">Cant.</th><th style="padding:8px 12px;text-align:right;color:#fff;font-weight:600;">Precio</th></tr>'
+    + filasProd
+    + '<tr style="border-top:2px solid #e5e5e5;"><td colspan="2" style="padding:8px 12px;font-weight:700;text-align:right;">Total</td><td style="padding:8px 12px;font-weight:700;text-align:right;">$' + total.toLocaleString('es-AR') + '</td></tr>'
+    + '</table>'
+    + '<p style="color:#bbb;font-size:11px;margin-top:16px;text-align:center;">Tienda Diente de Leon</p>'
+    + '</div>';
+
+  var to = testTo || DESPACHANTE_EMAILS.join(',');
+  var allCc = (testTo ? [] : [PRECIO_ALERT_EMAIL]).concat(ccEmails).filter(function(e, i, a) { return a.indexOf(e) === i; });
+  var opts = { htmlBody: html, name: 'Tienda Diente de Leon', from: 'tiendavirtual.dientedeleon@gmail.com' };
+  if (allCc.length) opts.cc = allCc.join(',');
+  GmailApp.sendEmail(to, 'Envio a domicilio — Orden #' + num,
+    'Orden #' + num + ' de ' + cliente + '. 1) Yuliana: emitir etiqueta en ' + adminUrl + '  2) Eugenia: armar paquete  3) Eugenia: despachar por Correo.', opts);
+}
+
+function testMailEnvioDomicilio() {
+  var fakeOrder = {
+    number: 961,
+    id: '2159249981',
+    contact_name: 'Ana Carolina Graf',
+    contact_email: 'ana.graf@ejemplo.com',
+    shipping_carrier_name: 'EnvioNube',
+    shipping_min_days: 3,
+    shipping_address: {
+      name: 'Ana Carolina Graf',
+      address: 'Av. Siempreviva 742',
+      floor: '',
+      city: 'Córdoba',
+      province: 'Córdoba',
+      zipcode: '5000'
+    },
+    products: [
+      { name: 'Yerba Mate Yemari 500g', quantity: 2, price: 1800 },
+      { name: 'Miel La Yaya 500g', quantity: 1, price: 3200 }
+    ]
+  };
+  _enviarMailOrdenConEnvio(fakeOrder, [], PRECIO_ALERT_EMAIL);
+  Logger.log('Mail de prueba enviado a ' + PRECIO_ALERT_EMAIL);
 }
 
 // ──────────────────────────────────────────────────────────
@@ -3186,6 +3271,7 @@ var AUTH_EMAILS = {
   'dolo.dominguez@dandelion.edu.ar': { role: 'referente', name: 'Dolo' },
   'francoalini@gmail.com':           { role: 'FGP',   name: 'Franco', proveedores: ['Nazareno'] },
   'maximiliano.contreras@dandelion.edu.ar': { role: 'DESPACHANTE', name: 'Maximiliano' },
+  'eugeniagem@gmail.com':                  { role: 'DESPACHANTE', name: 'Eugenia' },
   'leilaremedi1@gmail.com':                 { role: 'FGP_DIG',   name: 'Leila' },
   'tiendalimon.natural@gmail.com':          { role: 'FGP_EXT',   name: 'Natalia', proveedores: ['Tienda Limón'] },
   'dominguez.dolo@gmail.com':               { role: 'FGP_EXT',   name: 'Dolo',    proveedores: ['Sol de Oro'] }
@@ -3204,7 +3290,6 @@ function apiVerificarEmail(email) {
 // Mapeo staff → grado
 var STAFF_GRADOS = {
   'Yuliana.Longhi ':  'Jardín',
-  'Maria.Martini ':   'Jardín',
   'Ines.Robertson':   '4to',
   'Delfina.Salvetti': '6to',
   'Dolo.Dominguez':   '2do',
@@ -4984,6 +5069,66 @@ function getOrderEnvioData(orderId) {
     ancho:     anchoMax  > 5    ? Math.round(anchoMax)               : 15,
     alto:      altoTotal > 5    ? Math.round(altoTotal)              : 10
   };
+}
+
+// ──────────────────────────────────────────────────────────
+// ETIQUETAS MANUALES — adjuntar PDF de envio (upload a Drive)
+
+function _getEtiquetasFolder() {
+  var id = _P.getProperty('ETIQUETAS_FOLDER_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch(e) {}
+  }
+  var folder = DriveApp.createFolder('Etiquetas Envio DdL');
+  _P.setProperty('ETIQUETAS_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function adjuntarEtiqueta(body) {
+  var email = (body.email || '').toLowerCase().trim();
+  var user = AUTH_EMAILS[email];
+  if (!user || (user.role !== 'ADMIN' && user.role !== 'DESPACHANTE'))
+    return { ok: false, error: 'Sin permiso.' };
+  var orderId = String(body.orderId || '');
+  var numero  = String(body.numero  || orderId);
+  var base64  = body.base64 || '';
+  if (!orderId || !base64) return { ok: false, error: 'Datos incompletos.' };
+
+  var blob = Utilities.newBlob(Utilities.base64Decode(base64), 'application/pdf', 'Etiqueta-' + numero + '.pdf');
+  var file = _getEtiquetasFolder().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var url = 'https://drive.google.com/file/d/' + file.getId() + '/view';
+
+  var sheet = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID).getSheetByName('Retiros');
+  var data  = sheet.getDataRange().getValues();
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][0]) === orderId) {
+      sheet.getRange(i + 1, 16).setValue(url);
+      _invalidarCacheRetiros();
+      return { ok: true, labelUrl: url };
+    }
+  }
+  return { ok: false, error: 'Orden no encontrada en Retiros.' };
+}
+
+function eliminarEtiqueta(body) {
+  var email = (body.email || '').toLowerCase().trim();
+  var user = AUTH_EMAILS[email];
+  if (!user || (user.role !== 'ADMIN' && user.role !== 'DESPACHANTE'))
+    return { ok: false, error: 'Sin permiso.' };
+  var orderId = String(body.orderId || '');
+  if (!orderId) return { ok: false, error: 'orderId requerido.' };
+
+  var sheet = SpreadsheetApp.openById(CONFIG.VENTAS_SHEET_ID).getSheetByName('Retiros');
+  var data  = sheet.getDataRange().getValues();
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][0]) === orderId) {
+      sheet.getRange(i + 1, 16).setValue('');
+      _invalidarCacheRetiros();
+      return { ok: true };
+    }
+  }
+  return { ok: false, error: 'Orden no encontrada.' };
 }
 
 var _ENVIA_API = 'https://api.envia.com';

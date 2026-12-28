@@ -1397,6 +1397,59 @@ function confirmarCancelEtiqueta(i) {
   .catch(function() { alert('Error de conexion'); });
 }
 
+// ── ADJUNTAR ETIQUETA MANUAL ──────────────────────────────
+var _adjuntarEtiquetaIdx = null;
+
+function iniciarAdjuntarEtiqueta(i) {
+  _adjuntarEtiquetaIdx = i;
+  document.getElementById('et-file-manual').value = '';
+  document.getElementById('et-file-manual').click();
+}
+
+function onEtiquetaManualSelected(input) {
+  var file = input.files[0];
+  if (!file) return;
+  if (file.type !== 'application/pdf') { mostrarModalError('El archivo debe ser un PDF.'); return; }
+  var i = _adjuntarEtiquetaIdx;
+  var v = _ventasFiltradasActuales[i];
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var base64 = e.target.result.split(',')[1];
+    fetch(GAS_URL, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'adjuntarEtiqueta', email: currentUser.email, orderId: v.id, numero: v.numero, base64: base64 })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.ok) {
+        v.labelUrl = d.labelUrl;
+        cargarVentas(true);
+      } else {
+        mostrarModalError(d.error || 'Error al adjuntar etiqueta.');
+      }
+    })
+    .catch(function() { mostrarModalError('Error de conexion.'); });
+  };
+  reader.readAsDataURL(file);
+}
+
+function confirmarEliminarEtiqueta(i) {
+  var v = _ventasFiltradasActuales[i];
+  if (!confirm('Eliminar la etiqueta adjunta de la orden #' + v.numero + '?')) return;
+  fetch(GAS_URL, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'eliminarEtiqueta', email: currentUser.email, orderId: v.id })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.ok) { v.labelUrl = ''; cargarVentas(true); }
+    else mostrarModalError(d.error || 'Error al eliminar etiqueta.');
+  })
+  .catch(function() { mostrarModalError('Error de conexion.'); });
+}
+
 var _colectaOrderIndex = null;
 
 function abrirModalColecta(i) {
@@ -1660,7 +1713,7 @@ function cargarVentas(forzar) {
       document.getElementById('ventas-loading').style.display = 'none';
       if (!d.ok) { document.getElementById('ventas-loading').textContent = 'Error al cargar.'; return; }
       // Mergear en _ventas eliminando los del mismo estado
-      var SGMAP = {'Yuliana.Longhi ':'Jardín','Maria.Martini ':'Jardín','Ines.Robertson':'4to','Delfina.Salvetti':'6to','Dolo.Dominguez':'2do','Gaby.Dominguez':'5to','Juan.Diaz':'8vo','Karina':'7mo','Monica.Chesta':'Maestros/Docentes','Paola':'2do','Pia':'11vo','Sabi':'9no','Yana':'5to','Elina':'3ro','Claudio':'Tiendita'};
+      var SGMAP = {'Yuliana.Longhi ':'Jardín','Ines.Robertson':'4to','Delfina.Salvetti':'6to','Dolo.Dominguez':'2do','Gaby.Dominguez':'5to','Juan.Diaz':'8vo','Karina':'7mo','Monica.Chesta':'Maestros/Docentes','Paola':'2do','Pia':'11vo','Sabi':'9no','Yana':'5to','Elina':'3ro','Claudio':'Tiendita'};
       var retiros = (d.retiros || []).map(function(v){
         if (!v.grado && v.staff) {
           var k = v.staff.trim();
@@ -2051,7 +2104,10 @@ function renderVentas(rows) {
                       ? '<button class="v-dots-item" disabled style="opacity:.5;cursor:default">🚚 Colecta: ' + v.colectaDate + '</button>'
                       : '<button class="v-dots-item" onclick="closeVMenus();abrirModalColecta(' + i + ')">🚚 Solicitar colecta</button>') +
                     '<button class="v-dots-item" style="color:#dc2626" onclick="closeVMenus();confirmarCancelEtiqueta(' + i + ')">✕ Cancelar etiqueta</button>'
-                  : '<button class="v-dots-item" onclick="closeVMenus();abrirModalEtiqueta(' + i + ')">📦 Generar etiqueta</button>')
+                  : (v.labelUrl
+                      ? '<button class="v-dots-item" onclick="closeVMenus();verEtiqueta(' + i + ')">📄 Ver etiqueta</button>' +
+                        '<button class="v-dots-item" style="color:#dc2626" onclick="closeVMenus();confirmarEliminarEtiqueta(' + i + ')">✕ Eliminar etiqueta</button>'
+                      : '<button class="v-dots-item" onclick="closeVMenus();iniciarAdjuntarEtiqueta(' + i + ')">📎 Adjuntar etiqueta</button>'))
               : '') +
             '</div>' +
           '</div>' +
@@ -2680,6 +2736,7 @@ function liqRender(d) {
     </div>
   </div>
 </div>
+<input type="file" id="et-file-manual" accept=".pdf" style="display:none" onchange="onEtiquetaManualSelected(this)">
 <!-- Modal: Generar Etiqueta Envia.com -->
 <div class="v-modal-overlay" id="v-modal-etiqueta" onclick="if(event.target===this)cerrarVModal('etiqueta')">
   <div class="v-modal" style="max-width:420px">
